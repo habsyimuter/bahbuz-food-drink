@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelola Kategori - BAHBUZ FOOD & DRINK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
+header{background:#176b3a;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header h2{margin:0;font-size:20px}
+header p{margin:5px 0 0;font-size:12px;color:#e8f5bd}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.back{background:#e8bd36;color:#203b2b}
+main{max-width:850px;margin:25px auto;padding:0 16px}
+.card{background:white;padding:22px;border-radius:15px;margin-bottom:18px;box-shadow:0 3px 15px #0000000c}
+h3{color:#176b3a;margin-top:0}
+input{width:100%;padding:13px;border:1px solid #ddd;border-radius:8px;font-size:15px;margin:8px 0 12px}
+.save{background:#176b3a;color:white;width:100%}
+.reload{background:#e8bd36;color:#203b2b}
+.item{border:1px solid #e5e5e5;border-radius:10px;padding:14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.item-name{font-weight:bold;overflow-wrap:anywhere}
+.actions{display:flex;gap:7px}
+.edit{background:#e8bd36;color:#203b2b}
+.delete{background:#b83232;color:white}
+#message{font-size:14px;margin-top:12px;line-height:1.5}
+.empty{color:#777;text-align:center;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h2>BAHBUZ FOOD & DRINK</h2>
+  <p>KELOLA KATEGORI</p>
+ </div>
+ <button class="back" onclick="location.href='dashboard-admin.html'">KEMBALI</button>
+</header>
+
+<main>
+
+ <section class="card">
+  <h3 id="formTitle">➕ Tambah Kategori</h3>
+
+  <label for="categoryName">Nama Kategori</label>
+  <input id="categoryName" type="text"
+   placeholder="Contoh: Makanan, Minuman, Camilan">
+
+  <button class="save" id="saveButton" onclick="saveCategory()">
+   SIMPAN KATEGORI
+  </button>
+
+  <button id="cancelButton" onclick="resetForm()"
+   style="display:none;background:#ddd;width:100%;margin-top:8px">
+   BATAL EDIT
+  </button>
+
+  <div id="message"></div>
+ </section>
+
+ <section class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+   <h3>📂 Daftar Kategori</h3>
+   <button class="reload" onclick="loadCategories()">↻ MUAT ULANG</button>
+  </div>
+
+  <div id="categoryList" class="empty">Memuat kategori...</div>
+ </section>
+
+</main>
+
+<script>
+const SUPABASE_URL="https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY="sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let editingId=null;
+
+async function checkAdmin(){
+ const {data:{user},error}=await db.auth.getUser();
+
+ if(error || !user){
+  location.href="admin.html";
+  return;
+ }
+
+ const {data:admin,error:adminError}=await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(adminError || !admin){
+  alert("Akses khusus admin tidak ditemukan.");
+  location.href="admin.html";
+  return;
+ }
+
+ loadCategories();
+}
+
+async function loadCategories(){
+ const list=document.getElementById("categoryList");
+ list.textContent="Memuat kategori...";
+
+ const {data,error}=await db
+  .from("categories")
+  .select("id,name")
+  .order("id",{ascending:true});
+
+ if(error){
+  list.textContent="Gagal memuat kategori: "+error.message;
+  return;
+ }
+
+ if(!data || data.length===0){
+  list.innerHTML='<div class="empty">Belum ada kategori.</div>';
+  return;
+ }
+
+ list.innerHTML="";
+
+ data.forEach(category=>{
+  const item=document.createElement("div");
+  item.className="item";
+
+  const name=document.createElement("div");
+  name.className="item-name";
+  name.textContent=category.name;
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const edit=document.createElement("button");
+  edit.className="edit";
+  edit.textContent="UBAH";
+  edit.onclick=()=>editCategory(category.id,category.name);
+
+  const del=document.createElement("button");
+  del.className="delete";
+  del.textContent="HAPUS";
+  del.onclick=()=>deleteCategory(category.id,category.name);
+
+  actions.append(edit,del);
+  item.append(name,actions);
+  list.appendChild(item);
+ });
+}
+
+async function saveCategory(){
+ const input=document.getElementById("categoryName");
+ const message=document.getElementById("message");
+ const name=input.value.trim();
+ const button=document.getElementById("saveButton");
+
+ if(!name){
+  message.style.color="red";
+  message.textContent="Nama kategori wajib diisi.";
+  input.focus();
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="MENYIMPAN...";
+
+ let result;
+
+ if(editingId!==null){
+  result=await db.from("categories")
+   .update({name:name})
+   .eq("id",editingId);
+ }else{
+  result=await db.from("categories")
+   .insert({name:name});
+ }
+
+ button.disabled=false;
+ button.textContent="SIMPAN KATEGORI";
+
+ if(result.error){
+  message.style.color="red";
+  message.textContent="Gagal menyimpan: "+result.error.message;
+  return;
+ }
+
+ message.style.color="#176b3a";
+ message.textContent=editingId!==null
+  ?"Kategori berhasil diperbarui."
+  :"Kategori berhasil ditambahkan.";
+
+ resetForm();
+ await loadCategories();
+}
+
+function editCategory(id,name){
+ editingId=id;
+ document.getElementById("categoryName").value=name;
+ document.getElementById("formTitle").textContent="✏️ Ubah Kategori";
+ document.getElementById("saveButton").textContent="SIMPAN PERUBAHAN";
+ document.getElementById("cancelButton").style.display="block";
+ document.getElementById("message").textContent="";
+ window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function resetForm(){
+ editingId=null;
+ document.getElementById("categoryName").value="";
+ document.getElementById("formTitle").textContent="➕ Tambah Kategori";
+ document.getElementById("saveButton").textContent="SIMPAN KATEGORI";
+ document.getElementById("cancelButton").style.display="none";
+}
+
+async function deleteCategory(id,name){
+ if(!confirm('Yakin ingin menghapus kategori "'+name+'"?'))return;
+
+ const {error}=await db
+  .from("categories")
+  .delete()
+  .eq("id",id);
+
+ if(error){
+  alert("Kategori gagal dihapus: "+error.message+
+   "\n\nJika masih digunakan produk, pindahkan produk tersebut ke kategori lain terlebih dahulu.");
+  return;
+ }
+
+ alert("Kategori berhasil dihapus.");
+ await loadCategories();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.href="admin.html";
+}
+
+checkAdmin();
+</script>
+
+</body>
+</html>

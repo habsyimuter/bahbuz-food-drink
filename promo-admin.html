@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelola Promo - BAHBUZ FOOD & DRINK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f7f3;color:#183b29}
+header{background:#17633f;color:white;padding:22px}
+header h2{margin:0}
+main{max-width:850px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;margin-bottom:18px;border-radius:14px;box-shadow:0 3px 12px #00000010}
+button{border:0;border-radius:8px;padding:11px 15px;cursor:pointer;font-weight:bold;margin:4px}
+.green{background:#17633f;color:white}
+.gray{background:#e7eee9;color:#183b29}
+.product{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #eee;padding:14px 0}
+.product:last-child{border:0}
+.name{font-weight:bold}
+.price{font-size:13px;color:#65766b;margin-top:5px}
+.promo{background:#fff2cf;color:#8a5a00}
+.status{font-size:12px;margin-top:5px}
+input{width:100%;padding:12px;border:1px solid #ccc;border-radius:8px}
+a{color:white;text-decoration:none}
+@media(max-width:550px){.product{align-items:flex-start;flex-direction:column}.product button{margin-left:0}}
+</style>
+</head>
+<body>
+<header>
+<h2>🎁 KELOLA PROMO</h2>
+<p>BAHBUZ FOOD & DRINK</p>
+<button class="gray" onclick="location.href='dashboard-admin.html'">← KEMBALI</button>
+<button class="gray" onclick="logout()">KELUAR</button>
+</header>
+
+<main>
+<div class="card">
+<h3>Daftar Produk Promo</h3>
+<p>Aktifkan atau matikan promo pada produk pilihan.</p>
+<button class="green" onclick="loadProducts()">↻ MUAT ULANG</button>
+<div id="message"></div>
+<div id="products">Memuat produk...</div>
+</div>
+</main>
+
+<script>
+const SUPABASE_URL="https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY="sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function checkAdmin(){
+ const {data:{user},error}=await db.auth.getUser();
+ if(error || !user){
+  alert("Silakan login admin terlebih dahulu.");
+  location.href="admin.html";
+  return false;
+ }
+ const {data,error:adminError}=await db.from("admin_users")
+  .select("user_id").eq("user_id",user.id).maybeSingle();
+ if(adminError || !data){
+  alert("Akses hanya untuk admin.");
+  location.href="admin.html";
+  return false;
+ }
+ return true;
+}
+
+function rupiah(value){
+ return new Intl.NumberFormat("id-ID",{
+  style:"currency",currency:"IDR",maximumFractionDigits:0
+ }).format(value||0);
+}
+
+async function loadProducts(){
+ const box=document.getElementById("products");
+ box.innerHTML="Memuat produk...";
+ const {data,error}=await db.from("products")
+  .select("id,name,price,stock,is_available,is_promo")
+  .order("name");
+ if(error){
+  box.innerHTML="Gagal memuat: "+error.message;
+  return;
+ }
+ if(!data || !data.length){
+  box.innerHTML="Belum ada produk.";
+  return;
+ }
+ box.innerHTML="";
+ data.forEach(p=>{
+  const div=document.createElement("div");
+  div.className="product";
+
+  const info=document.createElement("div");
+  const name=document.createElement("div");
+  name.className="name";
+  name.textContent=p.name;
+  const price=document.createElement("div");
+  price.className="price";
+  price.textContent=rupiah(p.price)+" • Stok: "+p.stock;
+  const status=document.createElement("div");
+  status.className="status";
+  status.textContent=p.is_promo?"🎉 PROMO AKTIF":"Promo belum aktif";
+  info.append(name,price,status);
+
+  const btn=document.createElement("button");
+  btn.className=p.is_promo?"promo":"green";
+  btn.textContent=p.is_promo?"MATIKAN PROMO":"AKTIFKAN PROMO";
+  btn.onclick=()=>togglePromo(p.id,p.is_promo,btn);
+
+  div.append(info,btn);
+  box.append(div);
+ });
+}
+
+async function togglePromo(id,current,btn){
+ btn.disabled=true;
+ const {error}=await db.from("products")
+  .update({is_promo:!current}).eq("id",id);
+ btn.disabled=false;
+ if(error){
+  alert("Gagal mengubah promo: "+error.message);
+  return;
+ }
+ alert(!current?"Promo berhasil diaktifkan.":"Promo berhasil dimatikan.");
+ loadProducts();
+}
+
+async function logout(){
+ await db.auth.signOut();
+ location.href="admin.html";
+}
+
+(async()=>{
+ const ok=await checkAdmin();
+ if(ok)loadProducts();
+})();
+</script>
+</body>
+</html>

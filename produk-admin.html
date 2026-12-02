@@ -243,7 +243,7 @@ document.getElementById("productForm").addEventListener("submit",async function(
 
     const product={
       name:document.getElementById("name").value.trim(),
-      category_id:Number(document.getElementById("category").value),
+      category_id:document.getElementById("category").value,
       description:document.getElementById("description").value.trim(),
       price:Number(document.getElementById("price").value),
       stock:Number(document.getElementById("stock").value),

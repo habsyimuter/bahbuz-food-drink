@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#176b42">
+<title>BAHBUZ FOOD & DRINK</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f7f9f6;color:#25352b}
+header{background:#176b42;color:white;padding:18px 6%;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-size:25px;font-weight:900;letter-spacing:1px}
+.logo small{display:block;font-size:11px;letter-spacing:3px}
+.cart-button{background:white;color:#176b42;border:0;border-radius:25px;padding:12px 18px;font-weight:bold;cursor:pointer}
+.hero{margin:22px auto;width:90%;max-width:1150px;background:linear-gradient(120deg,#174f35,#38985d);color:white;border-radius:20px;padding:45px 30px}
+.hero h1{font-size:35px;margin:0 0 12px}
+.hero p{line-height:1.7;max-width:480px}
+.hero button,.checkout{background:#f6c85f;color:#25352b;border:0;padding:14px 22px;border-radius:9px;font-weight:bold;cursor:pointer}
+.container{width:90%;max-width:1150px;margin:30px auto}
+.search{width:100%;padding:15px;border:1px solid #ddd;border-radius:10px;font-size:16px}
+.categories{display:flex;gap:10px;flex-wrap:wrap;margin:20px 0}
+.categories button{border:1px solid #176b42;color:#176b42;background:white;padding:10px 17px;border-radius:25px;cursor:pointer}
+.categories button.active{background:#176b42;color:white}
+.products{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px}
+.card{background:white;border-radius:14px;overflow:hidden;box-shadow:0 3px 14px #0000000d}
+.card img{width:100%;height:165px;object-fit:cover;background:#e8eee8}
+.card-content{padding:15px}
+.card h3{margin:0 0 8px}
+.price{font-size:18px;font-weight:bold;color:#176b42}
+.add{width:100%;margin-top:12px;padding:11px;border:0;background:#176b42;color:white;border-radius:8px;cursor:pointer;font-weight:bold}
+footer{text-align:center;padding:30px;background:#174f35;color:white;margin-top:50px}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:10;overflow:auto;padding:20px}
+.modal-box{background:white;max-width:520px;margin:30px auto;padding:22px;border-radius:15px}
+.modal-box input,.modal-box textarea,.modal-box select{width:100%;padding:12px;margin:7px 0 14px;border:1px solid #ddd;border-radius:8px;font-size:15px}
+.close{float:right;border:0;background:#eee;padding:8px 12px;border-radius:7px;cursor:pointer}
+.cart-line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #eee}
+.cart-line button{border:0;background:#eee;border-radius:5px;padding:5px 9px;cursor:pointer}
+.checkout{width:100%;background:#16864a;color:white;margin-top:15px}
+.total{font-size:19px;font-weight:bold;text-align:right;margin-top:18px}
+@media(max-width:600px){
+.hero h1{font-size:27px}
+.hero{padding:30px 22px}
+.products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card img{height:125px}
+.card-content{padding:10px}
+.card h3{font-size:14px}
+.price{font-size:15px}
+.add{font-size:12px;padding:10px 4px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">BAHBUZ<small>FOOD & DRINK</small></div>
+ <button class="cart-button" onclick="openCart()">🛒 Keranjang (<span id="cartCount">0</span>)</button>
+</header>
+
+<section class="hero">
+ <h1>Selamat Datang di BAHBUZ!</h1>
+ <p>Temukan berbagai pilihan makanan dan minuman favorit Anda. Pesan dengan mudah, nikmati bersama keluarga.</p>
+ <button onclick="document.getElementById('catalog').scrollIntoView({behavior:'smooth'})">LIHAT MENU</button>
+</section>
+
+<main class="container" id="catalog">
+ <h2>Temukan Menu Favoritmu</h2>
+ <input class="search" id="search" placeholder="Cari makanan atau minuman..." oninput="renderProducts()">
+
+ <div class="categories" id="categories">
+  <button class="active" onclick="setCategory('Semua',this)">Semua</button>
+  <button onclick="setCategory('Frozen Food',this)">Frozen Food</button>
+  <button onclick="setCategory('Makanan',this)">Makanan</button>
+  <button onclick="setCategory('Camilan',this)">Camilan</button>
+  <button onclick="setCategory('Minuman',this)">Minuman</button>
+ </div>
+
+ <div class="products" id="products"></div>
+</main>
+
+<footer>
+ <h3>BAHBUZ FOOD & DRINK</h3>
+ <p>Terima kasih telah berbelanja bersama kami.</p>
+ <p>Pesan mudah • Praktis • Bersahabat</p>
+</footer>
+
+<div class="modal" id="cartModal">
+ <div class="modal-box">
+  <button class="close" onclick="closeCart()">Tutup ✕</button>
+  <h2>Keranjang Belanja</h2>
+  <div id="cartItems"></div>
+  <div class="total" id="cartTotal">Total: Rp0</div>
+  <button class="checkout" onclick="openCheckout()">LANJUT CHECKOUT</button>
+ </div>
+</div>
+
+<div class="modal" id="checkoutModal">
+ <div class="modal-box">
+  <button class="close" onclick="closeCheckout()">Tutup ✕</button>
+  <h2>Data Pemesanan</h2>
+
+  <label>Nama lengkap</label>
+  <input id="customerName" placeholder="Nama Anda">
+
+  <label>Nomor WhatsApp</label>
+  <input id="customerPhone" type="tel" placeholder="08xxxxxxxxxx">
+
+  <label>Metode pelayanan</label>
+  <select id="deliveryMethod" onchange="toggleAddress()">
+   <option value="Ambil sendiri">Pengambilan sendiri</option>
+   <option value="Diantar">Pengantaran</option>
+  </select>
+
+  <div id="addressBox" style="display:none">
+   <label>Alamat pengantaran</label>
+   <textarea id="address" placeholder="Masukkan alamat lengkap"></textarea>
+  </div>
+
+  <label>Catatan pesanan</label>
+  <textarea id="notes" placeholder="Catatan tambahan (opsional)"></textarea>
+
+  <button class="checkout" onclick="sendOrder()">KIRIM PESANAN KE WHATSAPP</button>
+ </div>
+</div>
+
+<script>
+const ADMIN_WA = "62818557245";
+
+const productsData = [
+ {id:1,name:"Produk Frozen Food",category:"Frozen Food",price:0,image:"https://placehold.co/500x350/e7f1e8/176b42?text=Frozen+Food"},
+ {id:2,name:"Aneka Makanan",category:"Makanan",price:0,image:"https://placehold.co/500x350/e7f1e8/176b42?text=Makanan"},
+ {id:3,name:"Aneka Camilan",category:"Camilan",price:0,image:"https://placehold.co/500x350/e7f1e8/176b42?text=Camilan"},
+ {id:4,name:"Aneka Minuman",category:"Minuman",price:0,image:"https://placehold.co/500x350/e7f1e8/176b42?text=Minuman"}
+];
+
+let cart = [];
+let currentCategory = "Semua";
+
+function rupiah(number){
+ return new Intl.NumberFormat("id-ID",{
+  style:"currency",currency:"IDR",maximumFractionDigits:0
+ }).format(number);
+}
+
+function renderProducts(){
+ const keyword=document.getElementById("search").value.toLowerCase();
+ const filtered=productsData.filter(p=>
+  (currentCategory==="Semua"||p.category===currentCategory)&&
+  p.name.toLowerCase().includes(keyword)
+ );
+
+ document.getElementById("products").innerHTML=filtered.map(p=>`
+  <div class="card">
+   <img src="${p.image}" alt="${p.name}">
+   <div class="card-content">
+    <h3>${p.name}</h3>
+    <div class="price">${p.price>0?rupiah(p.price):"Harga segera tersedia"}</div>
+    <button class="add" onclick="addToCart(${p.id})">+ Tambah</button>
+   </div>
+  </div>
+ `).join("")||"<p>Menu tidak ditemukan.</p>";
+}
+
+function setCategory(category,button){
+ currentCategory=category;
+ document.querySelectorAll(".categories button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderProducts();
+}
+
+function addToCart(id){
+ const p=productsData.find(x=>x.id===id);
+ if(!p||p.price<=0){
+  alert("Harga produk belum diatur. Silakan hubungi admin.");
+  return;
+ }
+ const existing=cart.find(x=>x.id===id);
+ if(existing)existing.qty++;
+ else cart.push({...p,qty:1});
+ updateCart();
+}
+
+function updateCart(){
+ document.getElementById("cartCount").textContent=cart.reduce((s,p)=>s+p.qty,0);
+ document.getElementById("cartItems").innerHTML=cart.map(p=>`
+  <div class="cart-line">
+   <div><b>${p.name}</b><br>${rupiah(p.price)} × ${p.qty}</div>
+   <div>
+    <button onclick="changeQty(${p.id},-1)">−</button>
+    <button onclick="changeQty(${p.id},1)">+</button>
+   </div>
+  </div>
+ `).join("")||"<p>Keranjang masih kosong.</p>";
+ document.getElementById("cartTotal").textContent="Total: "+rupiah(cart.reduce((s,p)=>s+p.price*p.qty,0));
+}
+
+function changeQty(id,amount){
+ const p=cart.find(x=>x.id===id);
+ if(!p)return;
+ p.qty+=amount;
+ if(p.qty<=0)cart=cart.filter(x=>x.id!==id);
+ updateCart();
+}
+
+function openCart(){updateCart();document.getElementById("cartModal").style.display="block";}
+function closeCart(){document.getElementById("cartModal").style.display="none";}
+function openCheckout(){
+ if(!cart.length){alert("Keranjang masih kosong.");return;}
+ closeCart();
+ document.getElementById("checkoutModal").style.display="block";
+}
+function closeCheckout(){document.getElementById("checkoutModal").style.display="none";}
+
+function toggleAddress(){
+ document.getElementById("addressBox").style.display=
+ document.getElementById("deliveryMethod").value==="Diantar"?"block":"none";
+}
+
+function sendOrder(){
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("customerPhone").value.trim();
+ const method=document.getElementById("deliveryMethod").value;
+ const address=document.getElementById("address").value.trim();
+ const notes=document.getElementById("notes").value.trim();
+
+ if(!name||!phone){alert("Mohon isi nama dan nomor WhatsApp.");return;}
+ if(method==="Diantar"&&!address){alert("Mohon isi alamat pengantaran.");return;}
+
+ let total=cart.reduce((s,p)=>s+p.price*p.qty,0);
+ let message="*PESANAN BAHBUZ FOOD & DRINK*%0A%0A";
+ message+="Nama: "+encodeURIComponent(name)+"%0A";
+ message+="No. HP: "+encodeURIComponent(phone)+"%0A";
+ message+="Metode: "+encodeURIComponent(method)+"%0A";
+ if(method==="Diantar")message+="Alamat: "+encodeURIComponent(address)+"%0A";
+ message+="%0A*DAFTAR PESANAN*%0A";
+
+ cart.forEach(p=>{
+  message+=encodeURIComponent(p.name+" x "+p.qty+" = "+rupiah(p.price*p.qty))+"%0A";
+ });
+
+ message+="%0A*TOTAL: "+encodeURIComponent(rupiah(total))+"*";
+ if(notes)message+="%0ACatatan: "+encodeURIComponent(notes);
+ message+="%0A%0AMohon konfirmasi pesanan saya. Terima kasih.";
+
+ window.open("https://wa.me/"+ADMIN_WA+"?text="+message,"_blank");
+}
+
+renderProducts();
+updateCart();
+</script>
+
+</body>
+</html>

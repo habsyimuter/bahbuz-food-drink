@@ -1,0 +1,576 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#17633f">
+<title>Pesanan Admin - BAHBUZ</title>
+<style>
+:root{
+  --green:#17633f;
+  --dark:#103e2b;
+  --gold:#f5c65c;
+  --bg:#f4f7f2;
+  --text:#26352b;
+  --muted:#78857b;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial,sans-serif;
+  color:var(--text);
+  background:var(--bg);
+}
+header{
+  background:var(--dark);
+  color:white;
+  padding:18px 24px;
+}
+.header-inner{
+  max-width:1150px;
+  margin:auto;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+}
+.brand{font-size:21px;font-weight:bold}
+.brand small{
+  display:block;
+  font-size:11px;
+  letter-spacing:3px;
+  color:var(--gold);
+  margin-top:4px;
+}
+.logout{
+  border:1px solid #ffffff55;
+  background:transparent;
+  color:white;
+  padding:10px 15px;
+  border-radius:9px;
+  cursor:pointer;
+}
+main{
+  max-width:1150px;
+  margin:25px auto;
+  padding:0 18px;
+}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+  margin-bottom:20px;
+}
+h1{font-size:25px;margin:0}
+.subtitle{font-size:13px;color:var(--muted);margin-top:6px}
+.refresh{
+  border:0;
+  background:var(--green);
+  color:white;
+  padding:12px 18px;
+  border-radius:9px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:13px;
+  margin-bottom:22px;
+}
+.stat{
+  background:white;
+  border-radius:14px;
+  padding:18px;
+  box-shadow:0 4px 15px #00000008;
+}
+.stat span{font-size:12px;color:var(--muted)}
+.stat strong{
+  display:block;
+  font-size:27px;
+  color:var(--green);
+  margin-top:8px;
+}
+.filters{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  margin-bottom:18px;
+}
+.filters button{
+  border:1px solid #dce5dc;
+  background:white;
+  color:var(--green);
+  border-radius:25px;
+  padding:10px 15px;
+  cursor:pointer;
+}
+.filters button.active{
+  background:var(--green);
+  color:white;
+}
+.orders{
+  display:grid;
+  gap:15px;
+}
+.order{
+  background:white;
+  border-radius:15px;
+  padding:20px;
+  box-shadow:0 4px 15px #00000008;
+}
+.order-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:12px;
+  flex-wrap:wrap;
+  border-bottom:1px solid #edf0eb;
+  padding-bottom:14px;
+}
+.order-number{
+  color:var(--green);
+  font-weight:bold;
+  font-size:17px;
+}
+.order-date{
+  color:var(--muted);
+  font-size:12px;
+  margin-top:6px;
+}
+.status{
+  display:inline-block;
+  border-radius:20px;
+  padding:7px 12px;
+  font-size:11px;
+  font-weight:bold;
+  background:#fff2d3;
+  color:#936000;
+}
+.status.DIPROSES{background:#e5efff;color:#245b9b}
+.status.SELESAI{background:#e1f5e7;color:#17633f}
+.status.DIBATALKAN{background:#ffe6e6;color:#a22b2b}
+.customer{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:12px;
+  padding:15px 0;
+}
+.info-label{
+  font-size:11px;
+  color:var(--muted);
+  margin-bottom:5px;
+}
+.info-value{
+  font-size:14px;
+  font-weight:bold;
+  overflow-wrap:anywhere;
+}
+.items{
+  border-top:1px solid #edf0eb;
+  border-bottom:1px solid #edf0eb;
+  padding:12px 0;
+}
+.item{
+  display:flex;
+  justify-content:space-between;
+  gap:12px;
+  padding:7px 0;
+  font-size:13px;
+}
+.total{
+  text-align:right;
+  font-size:19px;
+  font-weight:bold;
+  color:var(--green);
+  padding:15px 0;
+}
+.actions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+.actions select{
+  flex:1;
+  min-width:150px;
+  padding:11px;
+  border:1px solid #dce5dc;
+  border-radius:9px;
+  background:white;
+}
+.save{
+  border:0;
+  background:var(--green);
+  color:white;
+  padding:11px 16px;
+  border-radius:9px;
+  font-weight:bold;
+  cursor:pointer;
+}
+.wa{
+  text-decoration:none;
+  background:#16834a;
+  color:white;
+  padding:11px 15px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:bold;
+}
+.note{
+  font-size:12px;
+  color:var(--muted);
+  margin-top:12px;
+}
+.empty{
+  text-align:center;
+  background:white;
+  padding:40px 15px;
+  border-radius:14px;
+  color:var(--muted);
+}
+.message{
+  background:white;
+  padding:18px;
+  border-radius:12px;
+  margin-bottom:15px;
+  color:var(--muted);
+}
+@media(max-width:700px){
+  header{padding:15px}
+  main{padding:0 12px;margin:20px auto}
+  .stats{grid-template-columns:repeat(2,1fr);gap:9px}
+  .stat{padding:14px}
+  .stat strong{font-size:23px}
+  h1{font-size:21px}
+  .order{padding:15px}
+  .customer{grid-template-columns:1fr 1fr}
+  .actions select{min-width:100%}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="header-inner">
+  <div class="brand">
+   BAHBUZ FOOD & DRINK
+   <small>ADMINISTRASI PESANAN</small>
+  </div>
+  <button class="logout" onclick="logout()">Keluar</button>
+ </div>
+</header>
+
+<main>
+ <div class="top">
+  <div>
+   <h1>Daftar Pesanan</h1>
+   <div class="subtitle">Kelola pesanan pelanggan BAHBUZ</div>
+  </div>
+  <button class="refresh" onclick="loadOrders()">↻ MUAT ULANG</button>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><span>SEMUA PESANAN</span><strong id="allCount">0</strong></div>
+  <div class="stat"><span>PESANAN BARU</span><strong id="newCount">0</strong></div>
+  <div class="stat"><span>DIPROSES</span><strong id="processCount">0</strong></div>
+  <div class="stat"><span>SELESAI</span><strong id="doneCount">0</strong></div>
+ </div>
+
+ <div class="filters">
+  <button class="active" onclick="filterOrders('SEMUA',this)">Semua</button>
+  <button onclick="filterOrders('BARU',this)">Baru</button>
+  <button onclick="filterOrders('DIPROSES',this)">Diproses</button>
+  <button onclick="filterOrders('SELESAI',this)">Selesai</button>
+  <button onclick="filterOrders('DIBATALKAN',this)">Dibatalkan</button>
+ </div>
+
+ <div id="message" class="message">Memeriksa login admin...</div>
+ <div class="orders" id="orders"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let allOrders = [];
+let currentFilter = "SEMUA";
+
+const money = n => new Intl.NumberFormat("id-ID",{
+  style:"currency",
+  currency:"IDR",
+  maximumFractionDigits:0
+}).format(n || 0);
+
+function shortNumber(id){
+  return "BHZ-" + String(id).slice(-8).toUpperCase();
+}
+
+function showMessage(text){
+  document.getElementById("message").textContent = text;
+}
+
+async function checkAdmin(){
+  showMessage("Memeriksa akun admin...");
+
+  const {data:{user},error} = await db.auth.getUser();
+
+  if(error || !user){
+    window.location.href = "admin.html";
+    return false;
+  }
+
+  const {data,error:adminError} = await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",user.id)
+    .maybeSingle();
+
+  if(adminError || !data){
+    await db.auth.signOut();
+    alert("Akun ini tidak memiliki akses admin.");
+    window.location.href = "admin.html";
+    return false;
+  }
+
+  return true;
+}
+
+async function loadOrders(){
+  const container = document.getElementById("orders");
+  container.innerHTML = "";
+  showMessage("Sedang mengambil data pesanan...");
+
+  const {data:orders,error} = await db
+    .from("orders")
+    .select("*")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    showMessage("Gagal mengambil pesanan: " + error.message);
+    return;
+  }
+
+  allOrders = orders || [];
+
+  if(allOrders.length === 0){
+    updateStats();
+    showMessage("Belum ada pesanan masuk.");
+    return;
+  }
+
+  const ids = allOrders.map(o => o.id);
+
+  const {data:items,error:itemError} = await db
+    .from("order_items")
+    .select("*")
+    .in("order_id",ids);
+
+  if(itemError){
+    showMessage("Pesanan ditemukan, tetapi rincian produk gagal dimuat: " + itemError.message);
+    return;
+  }
+
+  allOrders.forEach(order => {
+    order.items = (items || []).filter(item => item.order_id === order.id);
+  });
+
+  updateStats();
+  renderOrders();
+  showMessage("Data pesanan berhasil dimuat.");
+}
+
+function updateStats(){
+  document.getElementById("allCount").textContent = allOrders.length;
+  document.getElementById("newCount").textContent =
+    allOrders.filter(o => o.status === "BARU").length;
+  document.getElementById("processCount").textContent =
+    allOrders.filter(o => o.status === "DIPROSES").length;
+  document.getElementById("doneCount").textContent =
+    allOrders.filter(o => o.status === "SELESAI").length;
+}
+
+function filterOrders(value,button){
+  currentFilter = value;
+  document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
+  button.classList.add("active");
+  renderOrders();
+}
+
+function renderOrders(){
+  const container = document.getElementById("orders");
+  container.innerHTML = "";
+
+  const list = allOrders.filter(o =>
+    currentFilter === "SEMUA" || o.status === currentFilter
+  );
+
+  if(!list.length){
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "Belum ada pesanan pada status ini.";
+    container.appendChild(empty);
+    return;
+  }
+
+  list.forEach(order => {
+    const card = document.createElement("article");
+    card.className = "order";
+
+    const head = document.createElement("div");
+    head.className = "order-head";
+
+    const heading = document.createElement("div");
+    const number = document.createElement("div");
+    number.className = "order-number";
+    number.textContent = shortNumber(order.id);
+
+    const date = document.createElement("div");
+    date.className = "order-date";
+    date.textContent = order.created_at
+      ? new Date(order.created_at).toLocaleString("id-ID")
+      : "-";
+
+    heading.append(number,date);
+
+    const badge = document.createElement("span");
+    badge.className = "status " + (order.status || "BARU");
+    badge.textContent = order.status || "BARU";
+
+    head.append(heading,badge);
+
+    const customer = document.createElement("div");
+    customer.className = "customer";
+
+    addInfo(customer,"NAMA PELANGGAN",order.customer_name);
+    addInfo(customer,"NOMOR HP",order.customer_phone || "-");
+    addInfo(customer,"METODE",order.delivery_method);
+    addInfo(customer,"ALAMAT",order.delivery_address || "Tidak ada alamat");
+
+    const itemsBox = document.createElement("div");
+    itemsBox.className = "items";
+
+    if(!order.items || !order.items.length){
+      const noItem = document.createElement("div");
+      noItem.textContent = "Rincian produk tidak tersedia.";
+      itemsBox.appendChild(noItem);
+    }else{
+      order.items.forEach(item => {
+        const row = document.createElement("div");
+        row.className = "item";
+
+        const name = document.createElement("span");
+        name.textContent = (item.product_name || "Produk") + " × " + item.quantity;
+
+        const subtotal = document.createElement("strong");
+        subtotal.textContent = money(item.subtotal);
+
+        row.append(name,subtotal);
+        itemsBox.appendChild(row);
+      });
+    }
+
+    const total = document.createElement("div");
+    total.className = "total";
+    total.textContent = "TOTAL: " + money(order.total);
+
+    const actions = document.createElement("div");
+    actions.className = "actions";
+
+    const select = document.createElement("select");
+    ["BARU","DIPROSES","SELESAI","DIBATALKAN"].forEach(status => {
+      const option = document.createElement("option");
+      option.value = status;
+      option.textContent = status;
+      if((order.status || "BARU") === status) option.selected = true;
+      select.appendChild(option);
+    });
+
+    const save = document.createElement("button");
+    save.className = "save";
+    save.textContent = "SIMPAN STATUS";
+    save.onclick = () => updateStatus(order.id,select.value,save);
+
+    actions.append(select,save);
+
+    if(order.customer_phone){
+      const phone = order.customer_phone.replace(/\D/g,"").replace(/^0/,"62");
+      const wa = document.createElement("a");
+      wa.className = "wa";
+      wa.target = "_blank";
+      wa.rel = "noopener";
+      wa.href = "https://wa.me/" + phone;
+      wa.textContent = "WHATSAPP";
+      actions.appendChild(wa);
+    }
+
+    card.append(head,customer,itemsBox,total,actions);
+
+    if(order.notes){
+      const note = document.createElement("div");
+      note.className = "note";
+      note.textContent = "Catatan pelanggan: " + order.notes;
+      card.appendChild(note);
+    }
+
+    container.appendChild(card);
+  });
+}
+
+function addInfo(parent,label,value){
+  const box = document.createElement("div");
+  const title = document.createElement("div");
+  title.className = "info-label";
+  title.textContent = label;
+
+  const content = document.createElement("div");
+  content.className = "info-value";
+  content.textContent = value || "-";
+
+  box.append(title,content);
+  parent.appendChild(box);
+}
+
+async function updateStatus(id,status,button){
+  button.disabled = true;
+  button.textContent = "MENYIMPAN...";
+
+  const {error} = await db
+    .from("orders")
+    .update({status:status})
+    .eq("id",id);
+
+  if(error){
+    alert("Gagal mengubah status: " + error.message);
+    button.disabled = false;
+    button.textContent = "SIMPAN STATUS";
+    return;
+  }
+
+  const order = allOrders.find(o => o.id === id);
+  if(order) order.status = status;
+
+  updateStats();
+  renderOrders();
+  alert("Status pesanan berhasil diperbarui.");
+}
+
+async function logout(){
+  await db.auth.signOut();
+  window.location.href = "admin.html";
+}
+
+async function start(){
+  const allowed = await checkAdmin();
+  if(allowed) await loadOrders();
+}
+
+start();
+</script>
+</body>
+</html>

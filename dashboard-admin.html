@@ -1,0 +1,125 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin - BAHBUZ FOOD & DRINK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
+header{background:#176b3a;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h2{margin:0}
+header p{margin:6px 0 0;color:#e8f5bd;font-size:13px}
+button{border:0;border-radius:9px;padding:12px 16px;background:#e8bd36;color:#203b2b;font-weight:bold;cursor:pointer}
+main{max-width:1100px;margin:25px auto;padding:0 18px}
+.welcome{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 3px 15px #0000000c}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.stat{background:white;padding:22px;border-radius:15px;box-shadow:0 3px 15px #0000000c}
+.stat small{color:#777}
+.stat h2{font-size:28px;margin:12px 0 0;color:#176b3a}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin-top:22px}
+.menu-item{background:white;padding:22px;border-radius:15px;box-shadow:0 3px 15px #0000000c}
+.menu-item h3{margin:0 0 9px;color:#176b3a}
+.menu-item p{font-size:13px;color:#777;line-height:1.5}
+.menu-item button{background:#176b3a;color:white;width:100%;margin-top:8px}
+#status{margin-top:15px;color:#176b3a;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <h2>BAHBUZ FOOD & DRINK</h2>
+  <p>ADMIN DASHBOARD</p>
+ </div>
+ <button onclick="logout()">KELUAR</button>
+</header>
+
+<main>
+ <section class="welcome">
+  <h2>Selamat Datang, Admin! 👋</h2>
+  <p>Kelola toko BAHBUZ FOOD & DRINK dari satu tempat.</p>
+  <div id="status">Memeriksa akun admin...</div>
+ </section>
+
+ <section class="stats">
+  <div class="stat"><small>Total Produk</small><h2 id="totalProducts">0</h2></div>
+  <div class="stat"><small>Total Kategori</small><h2 id="totalCategories">0</h2></div>
+  <div class="stat"><small>Pesanan Masuk</small><h2 id="totalOrders">0</h2></div>
+ </section>
+
+ <section class="menu">
+  <div class="menu-item">
+   <h3>🍔 Kelola Produk</h3>
+   <p>Tambah menu makanan, minuman, foto, harga dan stok.</p>
+   <button onclick="location.href='produk-admin.html'">BUKA PRODUK</button>
+  </div>
+
+  <div class="menu-item">
+   <h3>📂 Kelola Kategori</h3>
+   <p>Atur kategori makanan, minuman, camilan dan lainnya.</p>
+   <button onclick="alert('Menu kategori akan kita buat pada tahap berikutnya.')">BUKA KATEGORI</button>
+  </div>
+
+  <div class="menu-item">
+   <h3>🎁 Promo</h3>
+   <p>Atur produk promo dan penawaran khusus.</p>
+   <button onclick="alert('Menu promo akan kita buat pada tahap berikutnya.')">BUKA PROMO</button>
+  </div>
+
+  <div class="menu-item">
+   <h3>🛍️ Pesanan</h3>
+   <p>Lihat pesanan yang masuk dari pelanggan.</p>
+   <button onclick="alert('Menu pesanan akan kita buat pada tahap berikutnya.')">BUKA PESANAN</button>
+  </div>
+ </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+async function checkAdmin(){
+ const {data:{user},error} = await db.auth.getUser();
+
+ if(error || !user){
+  window.location.href="admin.html";
+  return;
+ }
+
+ const {data:admin,error:adminError} = await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(adminError || !admin){
+  await db.auth.signOut();
+  window.location.href="admin.html";
+  return;
+ }
+
+ document.getElementById("status").textContent="Login sebagai "+user.email;
+
+ const [products,categories,orders] = await Promise.all([
+  db.from("products").select("id",{count:"exact",head:true}),
+  db.from("categories").select("id",{count:"exact",head:true}),
+  db.from("orders").select("id",{count:"exact",head:true})
+ ]);
+
+ document.getElementById("totalProducts").textContent=products.count ?? "-";
+ document.getElementById("totalCategories").textContent=categories.count ?? "-";
+ document.getElementById("totalOrders").textContent=orders.count ?? "-";
+}
+
+async function logout(){
+ await db.auth.signOut();
+ window.location.href="admin.html";
+}
+
+checkAdmin();
+</script>
+</body>
+</html>

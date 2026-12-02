@@ -1,0 +1,321 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kelola Produk - BAHBUZ FOOD & DRINK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f7f2;color:#26352b}
+header{background:#176b3a;color:white;padding:20px}
+header h2{margin:0 0 8px}
+header p{margin:0}
+main{max-width:1000px;margin:24px auto;padding:0 16px}
+.card{background:white;border-radius:14px;padding:20px;margin-bottom:20px;box-shadow:0 3px 12px #0000000c}
+h3{margin-top:0;color:#176b3a}
+label{display:block;font-weight:bold;margin:13px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd5cc;border-radius:8px;font-size:15px}
+textarea{min-height:75px}
+button{border:0;border-radius:8px;padding:11px 16px;font-weight:bold;cursor:pointer}
+.primary{background:#176b3a;color:white}
+.secondary{background:#e8f2e9;color:#176b3a}
+.danger{background:#ffe8e8;color:#b42318}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
+.product{display:flex;gap:14px;align-items:center;border-bottom:1px solid #eee;padding:14px 0}
+.product img{width:76px;height:76px;object-fit:cover;border-radius:10px;background:#eee}
+.product-info{flex:1;min-width:0}
+.product-info strong{display:block;margin-bottom:5px}
+.small{font-size:13px;color:#68756b}
+#message{padding:12px;border-radius:8px;margin-bottom:14px;display:none}
+@media(max-width:500px){.product{align-items:flex-start}.product img{width:65px;height:65px}}
+</style>
+</head>
+<body>
+<header>
+<h2>BAHBUZ FOOD & DRINK</h2>
+<p>Kelola Produk Toko</p>
+</header>
+
+<main>
+<div class="actions">
+<button class="secondary" onclick="location.href='dashboard-admin.html'">← Kembali ke Dashboard</button>
+<button class="danger" onclick="logout()">Keluar</button>
+</div>
+
+<div id="message"></div>
+
+<section class="card">
+<h3 id="formTitle">Tambah Produk Baru</h3>
+
+<form id="productForm">
+<input type="hidden" id="productId">
+
+<label>Nama Produk</label>
+<input id="name" required placeholder="Contoh: Es Teh Rempah">
+
+<label>Kategori</label>
+<select id="category" required>
+<option value="">Memuat kategori...</option>
+</select>
+
+<label>Deskripsi Produk</label>
+<textarea id="description" placeholder="Keterangan produk"></textarea>
+
+<label>Harga (Rp)</label>
+<input id="price" type="number" min="0" required placeholder="15000">
+
+<label>Stok</label>
+<input id="stock" type="number" min="0" required placeholder="20">
+
+<label>Foto Produk</label>
+<input id="photo" type="file" accept="image/*">
+<p class="small">Foto maksimal 5 MB. Format gambar JPG, PNG, atau WebP.</p>
+
+<label>
+<input id="available" type="checkbox" checked style="width:auto">
+ Produk tersedia
+</label>
+
+<label>
+<input id="promo" type="checkbox" style="width:auto">
+ Produk promo
+</label>
+
+<div class="actions">
+<button class="primary" id="saveButton" type="submit">SIMPAN PRODUK</button>
+<button class="secondary" type="button" onclick="resetForm()">BATAL / RESET</button>
+</div>
+</form>
+</section>
+
+<section class="card">
+<h3>Daftar Produk</h3>
+<div id="productList">Memuat produk...</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let currentUser = null;
+let currentProducts = [];
+
+function message(text, error=false){
+  const box=document.getElementById("message");
+  box.textContent=text;
+  box.style.display="block";
+  box.style.background=error?"#ffe8e8":"#e8f5e9";
+  box.style.color=error?"#a32121":"#176b3a";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function checkAdmin(){
+  const {data,error}=await db.auth.getUser();
+  if(error || !data.user){
+    location.href="admin.html";
+    return false;
+  }
+  currentUser=data.user;
+  const {data:admin,error:adminError}=await db
+    .from("admin_users")
+    .select("user_id")
+    .eq("user_id",currentUser.id)
+    .maybeSingle();
+
+  if(adminError || !admin){
+    await db.auth.signOut();
+    location.href="admin.html";
+    return false;
+  }
+  return true;
+}
+
+async function loadCategories(){
+  const {data,error}=await db.from("categories").select("*").order("id");
+  if(error){message("Gagal memuat kategori: "+error.message,true);return;}
+  const select=document.getElementById("category");
+  select.innerHTML='<option value="">Pilih kategori</option>';
+  (data||[]).forEach(cat=>{
+    const option=document.createElement("option");
+    option.value=cat.id;
+    option.textContent=cat.name;
+    select.appendChild(option);
+  });
+}
+
+async function loadProducts(){
+  const list=document.getElementById("productList");
+  list.textContent="Memuat produk...";
+  const {data,error}=await db
+    .from("products")
+    .select("*, categories(name)")
+    .order("id",{ascending:false});
+
+  if(error){list.textContent="Gagal memuat produk: "+error.message;return;}
+  currentProducts=data||[];
+
+  if(!currentProducts.length){
+    list.innerHTML='<p class="small">Belum ada produk. Silakan tambahkan produk pertama.</p>';
+    return;
+  }
+
+  list.innerHTML="";
+  currentProducts.forEach(p=>{
+    const item=document.createElement("div");
+    item.className="product";
+
+    const img=document.createElement("img");
+    img.src=p.image_url||"";
+    img.alt=p.name;
+    img.onerror=()=>{img.style.display="none";};
+
+    const info=document.createElement("div");
+    info.className="product-info";
+
+    const title=document.createElement("strong");
+    title.textContent=p.name;
+
+    const detail=document.createElement("div");
+    detail.className="small";
+    detail.textContent=(p.categories?.name||"Tanpa kategori")+" • Rp "+Number(p.price).toLocaleString("id-ID")+" • Stok "+p.stock;
+
+    const status=document.createElement("div");
+    status.className="small";
+    status.textContent=p.is_available?"Tersedia":"Tidak tersedia";
+
+    info.append(title,detail,status);
+
+    const buttons=document.createElement("div");
+    buttons.className="actions";
+
+    const edit=document.createElement("button");
+    edit.className="secondary";
+    edit.textContent="Edit";
+    edit.onclick=()=>editProduct(p.id);
+
+    const del=document.createElement("button");
+    del.className="danger";
+    del.textContent="Hapus";
+    del.onclick=()=>deleteProduct(p.id);
+
+    buttons.append(edit,del);
+    info.append(buttons);
+    item.append(img,info);
+    list.append(item);
+  });
+}
+
+async function uploadPhoto(file){
+  if(!file) return null;
+  if(file.size>5*1024*1024) throw new Error("Ukuran foto maksimal 5 MB.");
+
+  const extension=(file.name.split(".").pop()||"jpg").toLowerCase();
+  const safeExtension=["jpg","jpeg","png","webp"].includes(extension)?extension:"jpg";
+  const path=Date.now()+"-"+Math.random().toString(36).slice(2)+"."+safeExtension;
+
+  const {error}=await db.storage.from("produk-bahbuz").upload(path,file,{
+    cacheControl:"3600",
+    upsert:false,
+    contentType:file.type||"image/jpeg"
+  });
+  if(error) throw error;
+
+  const {data}=db.storage.from("produk-bahbuz").getPublicUrl(path);
+  return data.publicUrl;
+}
+
+document.getElementById("productForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+  const button=document.getElementById("saveButton");
+  button.disabled=true;
+  button.textContent="MENYIMPAN...";
+
+  try{
+    const id=document.getElementById("productId").value;
+    const file=document.getElementById("photo").files[0];
+    let imageUrl=null;
+
+    if(file) imageUrl=await uploadPhoto(file);
+
+    const product={
+      name:document.getElementById("name").value.trim(),
+      category_id:Number(document.getElementById("category").value),
+      description:document.getElementById("description").value.trim(),
+      price:Number(document.getElementById("price").value),
+      stock:Number(document.getElementById("stock").value),
+      is_available:document.getElementById("available").checked,
+      is_promo:document.getElementById("promo").checked
+    };
+
+    if(imageUrl) product.image_url=imageUrl;
+
+    if(id){
+      const {error}=await db.from("products").update(product).eq("id",id);
+      if(error) throw error;
+      message("Produk berhasil diperbarui!");
+    }else{
+      const {error}=await db.from("products").insert(product);
+      if(error) throw error;
+      message("Produk berhasil ditambahkan!");
+    }
+
+    resetForm();
+    await loadProducts();
+  }catch(error){
+    message("Gagal menyimpan: "+error.message,true);
+  }finally{
+    button.disabled=false;
+    button.textContent="SIMPAN PRODUK";
+  }
+});
+
+function editProduct(id){
+  const p=currentProducts.find(x=>String(x.id)===String(id));
+  if(!p)return;
+  document.getElementById("productId").value=p.id;
+  document.getElementById("name").value=p.name||"";
+  document.getElementById("category").value=p.category_id||"";
+  document.getElementById("description").value=p.description||"";
+  document.getElementById("price").value=p.price||0;
+  document.getElementById("stock").value=p.stock||0;
+  document.getElementById("available").checked=!!p.is_available;
+  document.getElementById("promo").checked=!!p.is_promo;
+  document.getElementById("formTitle").textContent="Edit Produk";
+  document.getElementById("saveButton").textContent="SIMPAN PERUBAHAN";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+async function deleteProduct(id){
+  if(!confirm("Yakin ingin menghapus produk ini?"))return;
+  const {error}=await db.from("products").delete().eq("id",id);
+  if(error){message("Gagal menghapus: "+error.message,true);return;}
+  message("Produk berhasil dihapus.");
+  await loadProducts();
+}
+
+function resetForm(){
+  document.getElementById("productForm").reset();
+  document.getElementById("productId").value="";
+  document.getElementById("available").checked=true;
+  document.getElementById("formTitle").textContent="Tambah Produk Baru";
+  document.getElementById("saveButton").textContent="SIMPAN PRODUK";
+}
+
+async function logout(){
+  await db.auth.signOut();
+  location.href="admin.html";
+}
+
+(async function(){
+  if(await checkAdmin()){
+    await loadCategories();
+    await loadProducts();
+  }
+})();
+</script>
+</body>
+</html>

@@ -220,6 +220,16 @@ h1{font-size:25px;margin:0}
   font-size:13px;
   font-weight:bold;
 }
+.print-button{
+  border:0;
+  background:var(--gold);
+  color:var(--dark);
+  padding:11px 15px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:bold;
+  cursor:pointer;
+}
 .note{
   font-size:12px;
   color:var(--muted);
@@ -239,6 +249,7 @@ h1{font-size:25px;margin:0}
   margin-bottom:15px;
   color:var(--muted);
 }
+button:disabled{opacity:.6;cursor:wait}
 @media(max-width:700px){
   header{padding:15px}
   main{padding:0 12px;margin:20px auto}
@@ -252,6 +263,7 @@ h1{font-size:25px;margin:0}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -267,19 +279,20 @@ h1{font-size:25px;margin:0}
 <main>
  <div class="top">
   <div>
- <h1>Daftar Pesanan</h1>
-<div class="subtitle">Kelola pesanan pelanggan BAHBUZ</div>
-</div>
+   <h1>Daftar Pesanan</h1>
+   <div class="subtitle">Kelola pesanan pelanggan BAHBUZ</div>
+  </div>
 
-<div style="display:flex;gap:8px;flex-wrap:wrap;">
-  <button class="refresh" onclick="location.href='dashboard-admin.html'">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+   <button class="refresh" onclick="location.href='dashboard-admin.html'">
     ← KEMBALI
-  </button>
-  <button class="refresh" onclick="loadOrders()">
+   </button>
+   <button class="refresh" onclick="loadOrders()">
     ↻ MUAT ULANG
-  </button>
-</div>
-</div>
+   </button>
+  </div>
+ </div>
+
  <div class="stats">
   <div class="stat"><span>SEMUA PESANAN</span><strong id="allCount">0</strong></div>
   <div class="stat"><span>PESANAN BARU</span><strong id="newCount">0</strong></div>
@@ -300,281 +313,508 @@ h1{font-size:25px;margin:0}
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
 
 let allOrders = [];
 let currentFilter = "SEMUA";
 
 const money = n => new Intl.NumberFormat("id-ID",{
-  style:"currency",
-  currency:"IDR",
-  maximumFractionDigits:0
+ style:"currency",
+ currency:"IDR",
+ maximumFractionDigits:0
 }).format(n || 0);
 
+/* NOMOR PESANAN SAMA DENGAN WHATSAPP */
 function shortNumber(id){
-  return "BHZ-" + String(id).slice(-8).toUpperCase();
+ return "BHZ-" + String(id)
+  .replace(/-/g,"")
+  .slice(0,8)
+  .toUpperCase();
+}
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,char => ({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#039;"
+ }[char]));
 }
 
 function showMessage(text){
-  document.getElementById("message").textContent = text;
+ document.getElementById("message").textContent = text;
 }
 
 async function checkAdmin(){
-  showMessage("Memeriksa akun admin...");
+ showMessage("Memeriksa akun admin...");
 
-  const {data:{user},error} = await db.auth.getUser();
+ const {data:{user},error} = await db.auth.getUser();
 
-  if(error || !user){
-    window.location.href = "admin.html";
-    return false;
-  }
+ if(error || !user){
+  window.location.href = "admin.html";
+  return false;
+ }
 
-  const {data,error:adminError} = await db
-    .from("admin_users")
-    .select("user_id")
-    .eq("user_id",user.id)
-    .maybeSingle();
+ const {data,error:adminError} = await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
 
-  if(adminError || !data){
-    await db.auth.signOut();
-    alert("Akun ini tidak memiliki akses admin.");
-    window.location.href = "admin.html";
-    return false;
-  }
+ if(adminError || !data){
+  await db.auth.signOut();
+  alert("Akun ini tidak memiliki akses admin.");
+  window.location.href = "admin.html";
+  return false;
+ }
 
-  return true;
+ return true;
 }
 
 async function loadOrders(){
-  const container = document.getElementById("orders");
-  container.innerHTML = "";
-  showMessage("Sedang mengambil data pesanan...");
+ const container = document.getElementById("orders");
+ container.innerHTML = "";
+ showMessage("Sedang mengambil data pesanan...");
 
-  const {data:orders,error} = await db
-    .from("orders")
-    .select("*")
-    .order("created_at",{ascending:false});
+ const {data:orders,error} = await db
+  .from("orders")
+  .select("*")
+  .order("created_at",{ascending:false});
 
-  if(error){
-    showMessage("Gagal mengambil pesanan: " + error.message);
-    return;
-  }
+ if(error){
+  showMessage("Gagal mengambil pesanan: " + error.message);
+  return;
+ }
 
-  allOrders = orders || [];
+ allOrders = orders || [];
 
-  if(allOrders.length === 0){
-    updateStats();
-    showMessage("Belum ada pesanan masuk.");
-    return;
-  }
-
-  const ids = allOrders.map(o => o.id);
-
-  const {data:items,error:itemError} = await db
-    .from("order_items")
-    .select("*")
-    .in("order_id",ids);
-
-  if(itemError){
-    showMessage("Pesanan ditemukan, tetapi rincian produk gagal dimuat: " + itemError.message);
-    return;
-  }
-
-  allOrders.forEach(order => {
-    order.items = (items || []).filter(item => item.order_id === order.id);
-  });
-
+ if(allOrders.length === 0){
   updateStats();
-  renderOrders();
-  showMessage("Data pesanan berhasil dimuat.");
+  showMessage("Belum ada pesanan masuk.");
+  return;
+ }
+
+ const ids = allOrders.map(o => o.id);
+
+ const {data:items,error:itemError} = await db
+  .from("order_items")
+  .select("*")
+  .in("order_id",ids);
+
+ if(itemError){
+  showMessage("Pesanan ditemukan, tetapi rincian produk gagal dimuat: " + itemError.message);
+  return;
+ }
+
+ allOrders.forEach(order => {
+  order.items = (items || []).filter(item => item.order_id === order.id);
+ });
+
+ updateStats();
+ renderOrders();
+ showMessage("Data pesanan berhasil dimuat.");
 }
 
 function updateStats(){
-  document.getElementById("allCount").textContent = allOrders.length;
-  document.getElementById("newCount").textContent =
-    allOrders.filter(o => o.status === "BARU").length;
-  document.getElementById("processCount").textContent =
-    allOrders.filter(o => o.status === "DIPROSES").length;
-  document.getElementById("doneCount").textContent =
-    allOrders.filter(o => o.status === "SELESAI").length;
+ document.getElementById("allCount").textContent = allOrders.length;
+
+ document.getElementById("newCount").textContent =
+  allOrders.filter(o => o.status === "BARU").length;
+
+ document.getElementById("processCount").textContent =
+  allOrders.filter(o => o.status === "DIPROSES").length;
+
+ document.getElementById("doneCount").textContent =
+  allOrders.filter(o => o.status === "SELESAI").length;
 }
 
 function filterOrders(value,button){
-  currentFilter = value;
-  document.querySelectorAll(".filters button").forEach(b => b.classList.remove("active"));
-  button.classList.add("active");
-  renderOrders();
+ currentFilter = value;
+
+ document.querySelectorAll(".filters button")
+  .forEach(b => b.classList.remove("active"));
+
+ button.classList.add("active");
+ renderOrders();
 }
 
 function renderOrders(){
-  const container = document.getElementById("orders");
-  container.innerHTML = "";
+ const container = document.getElementById("orders");
+ container.innerHTML = "";
 
-  const list = allOrders.filter(o =>
-    currentFilter === "SEMUA" || o.status === currentFilter
-  );
+ const list = allOrders.filter(o =>
+  currentFilter === "SEMUA" || o.status === currentFilter
+ );
 
-  if(!list.length){
-    const empty = document.createElement("div");
-    empty.className = "empty";
-    empty.textContent = "Belum ada pesanan pada status ini.";
-    container.appendChild(empty);
-    return;
+ if(!list.length){
+  const empty = document.createElement("div");
+  empty.className = "empty";
+  empty.textContent = "Belum ada pesanan pada status ini.";
+  container.appendChild(empty);
+  return;
+ }
+
+ list.forEach(order => {
+  const card = document.createElement("article");
+  card.className = "order";
+
+  const head = document.createElement("div");
+  head.className = "order-head";
+
+  const heading = document.createElement("div");
+
+  const number = document.createElement("div");
+  number.className = "order-number";
+  number.textContent = shortNumber(order.id);
+
+  const date = document.createElement("div");
+  date.className = "order-date";
+  date.textContent = order.created_at
+   ? new Date(order.created_at).toLocaleString("id-ID")
+   : "-";
+
+  heading.append(number,date);
+
+  const badge = document.createElement("span");
+  badge.className = "status " + (order.status || "BARU");
+  badge.textContent = order.status || "BARU";
+
+  head.append(heading,badge);
+
+  const customer = document.createElement("div");
+  customer.className = "customer";
+
+  addInfo(customer,"NAMA PELANGGAN",order.customer_name);
+  addInfo(customer,"NOMOR HP",order.customer_phone || "-");
+  addInfo(customer,"METODE",order.delivery_method);
+  addInfo(customer,"ALAMAT",order.delivery_address || "Tidak ada alamat");
+
+  const itemsBox = document.createElement("div");
+  itemsBox.className = "items";
+
+  if(!order.items || !order.items.length){
+   const noItem = document.createElement("div");
+   noItem.textContent = "Rincian produk tidak tersedia.";
+   itemsBox.appendChild(noItem);
+  }else{
+   order.items.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "item";
+
+    const name = document.createElement("span");
+    name.textContent = (item.product_name || "Produk") + " × " + item.quantity;
+
+    const subtotal = document.createElement("strong");
+    subtotal.textContent = money(item.subtotal);
+
+    row.append(name,subtotal);
+    itemsBox.appendChild(row);
+   });
   }
 
-  list.forEach(order => {
-    const card = document.createElement("article");
-    card.className = "order";
+  const total = document.createElement("div");
+  total.className = "total";
+  total.textContent = "TOTAL: " + money(order.total);
 
-    const head = document.createElement("div");
-    head.className = "order-head";
+  const actions = document.createElement("div");
+  actions.className = "actions";
 
-    const heading = document.createElement("div");
-    const number = document.createElement("div");
-    number.className = "order-number";
-    number.textContent = shortNumber(order.id);
+  const select = document.createElement("select");
 
-    const date = document.createElement("div");
-    date.className = "order-date";
-    date.textContent = order.created_at
-      ? new Date(order.created_at).toLocaleString("id-ID")
-      : "-";
+  ["BARU","DIPROSES","SELESAI","DIBATALKAN"].forEach(status => {
+   const option = document.createElement("option");
+   option.value = status;
+   option.textContent = status;
 
-    heading.append(number,date);
+   if((order.status || "BARU") === status){
+    option.selected = true;
+   }
 
-    const badge = document.createElement("span");
-    badge.className = "status " + (order.status || "BARU");
-    badge.textContent = order.status || "BARU";
-
-    head.append(heading,badge);
-
-    const customer = document.createElement("div");
-    customer.className = "customer";
-
-    addInfo(customer,"NAMA PELANGGAN",order.customer_name);
-    addInfo(customer,"NOMOR HP",order.customer_phone || "-");
-    addInfo(customer,"METODE",order.delivery_method);
-    addInfo(customer,"ALAMAT",order.delivery_address || "Tidak ada alamat");
-
-    const itemsBox = document.createElement("div");
-    itemsBox.className = "items";
-
-    if(!order.items || !order.items.length){
-      const noItem = document.createElement("div");
-      noItem.textContent = "Rincian produk tidak tersedia.";
-      itemsBox.appendChild(noItem);
-    }else{
-      order.items.forEach(item => {
-        const row = document.createElement("div");
-        row.className = "item";
-
-        const name = document.createElement("span");
-        name.textContent = (item.product_name || "Produk") + " × " + item.quantity;
-
-        const subtotal = document.createElement("strong");
-        subtotal.textContent = money(item.subtotal);
-
-        row.append(name,subtotal);
-        itemsBox.appendChild(row);
-      });
-    }
-
-    const total = document.createElement("div");
-    total.className = "total";
-    total.textContent = "TOTAL: " + money(order.total);
-
-    const actions = document.createElement("div");
-    actions.className = "actions";
-
-    const select = document.createElement("select");
-    ["BARU","DIPROSES","SELESAI","DIBATALKAN"].forEach(status => {
-      const option = document.createElement("option");
-      option.value = status;
-      option.textContent = status;
-      if((order.status || "BARU") === status) option.selected = true;
-      select.appendChild(option);
-    });
-
-    const save = document.createElement("button");
-    save.className = "save";
-    save.textContent = "SIMPAN STATUS";
-    save.onclick = () => updateStatus(order.id,select.value,save);
-
-    actions.append(select,save);
-
-    if(order.customer_phone){
-      const phone = order.customer_phone.replace(/\D/g,"").replace(/^0/,"62");
-      const wa = document.createElement("a");
-      wa.className = "wa";
-      wa.target = "_blank";
-      wa.rel = "noopener";
-      wa.href = "https://wa.me/" + phone;
-      wa.textContent = "WHATSAPP";
-      actions.appendChild(wa);
-    }
-
-    card.append(head,customer,itemsBox,total,actions);
-
-    if(order.notes){
-      const note = document.createElement("div");
-      note.className = "note";
-      note.textContent = "Catatan pelanggan: " + order.notes;
-      card.appendChild(note);
-    }
-
-    container.appendChild(card);
+   select.appendChild(option);
   });
+
+  const save = document.createElement("button");
+  save.className = "save";
+  save.textContent = "SIMPAN STATUS";
+  save.onclick = () => updateStatus(order.id,select.value,save);
+
+  const print = document.createElement("button");
+  print.className = "print-button";
+  print.textContent = "CETAK STRUK";
+  print.onclick = () => printReceipt(order.id);
+
+  actions.append(select,save,print);
+
+  if(order.customer_phone){
+   const phone = order.customer_phone
+    .replace(/\D/g,"")
+    .replace(/^0/,"62");
+
+   const wa = document.createElement("a");
+   wa.className = "wa";
+   wa.target = "_blank";
+   wa.rel = "noopener";
+   wa.href = "https://wa.me/" + phone;
+   wa.textContent = "WHATSAPP";
+
+   actions.appendChild(wa);
+  }
+
+  card.append(head,customer,itemsBox,total,actions);
+
+  if(order.notes){
+   const note = document.createElement("div");
+   note.className = "note";
+   note.textContent = "Catatan pelanggan: " + order.notes;
+   card.appendChild(note);
+  }
+
+  container.appendChild(card);
+ });
 }
 
 function addInfo(parent,label,value){
-  const box = document.createElement("div");
-  const title = document.createElement("div");
-  title.className = "info-label";
-  title.textContent = label;
+ const box = document.createElement("div");
 
-  const content = document.createElement("div");
-  content.className = "info-value";
-  content.textContent = value || "-";
+ const title = document.createElement("div");
+ title.className = "info-label";
+ title.textContent = label;
 
-  box.append(title,content);
-  parent.appendChild(box);
+ const content = document.createElement("div");
+ content.className = "info-value";
+ content.textContent = value || "-";
+
+ box.append(title,content);
+ parent.appendChild(box);
+}
+
+/* CETAK STRUK PESANAN */
+function printReceipt(id){
+ const order = allOrders.find(o => o.id === id);
+
+ if(!order){
+  alert("Data pesanan tidak ditemukan.");
+  return;
+ }
+
+ const printWindow = window.open(
+  "",
+  "_blank",
+  "width=450,height=700"
+ );
+
+ if(!printWindow){
+  alert("Jendela cetak diblokir browser. Izinkan pop-up untuk website ini, lalu coba lagi.");
+  return;
+ }
+
+ const nomor = shortNumber(order.id);
+
+ const tanggal = order.created_at
+  ? new Date(order.created_at).toLocaleString("id-ID")
+  : "-";
+
+ const rows = (order.items || []).map(item => `
+  <tr>
+   <td>
+    ${escapeHTML(item.product_name || "Produk")}
+    <br>
+    <small>${Number(item.quantity || 0)} x ${money(item.price)}</small>
+   </td>
+   <td class="right">${money(item.subtotal)}</td>
+  </tr>
+ `).join("");
+
+ const alamat = order.delivery_address
+  ? escapeHTML(order.delivery_address)
+  : "Tidak ada alamat";
+
+ const catatan = order.notes
+  ? escapeHTML(order.notes)
+  : "-";
+
+ const html = `
+ <!DOCTYPE html>
+ <html lang="id">
+ <head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Struk ${escapeHTML(nomor)}</title>
+ <style>
+  *{box-sizing:border-box}
+  body{
+   font-family:Arial,sans-serif;
+   color:#222;
+   width:100%;
+   max-width:380px;
+   margin:0 auto;
+   padding:20px;
+   font-size:13px;
+  }
+  .center{text-align:center}
+  .brand{
+   font-size:22px;
+   font-weight:900;
+   color:#17633f;
+   letter-spacing:1px;
+  }
+  .subtitle{
+   font-size:11px;
+   letter-spacing:3px;
+   margin-top:4px;
+  }
+  .line{
+   border-top:1px dashed #555;
+   margin:13px 0;
+  }
+  .number{
+   font-size:19px;
+   font-weight:bold;
+   margin:12px 0;
+  }
+  .details p{
+   margin:6px 0;
+   line-height:1.5;
+  }
+  table{
+   width:100%;
+   border-collapse:collapse;
+   margin-top:12px;
+  }
+  td{
+   padding:8px 0;
+   border-bottom:1px dashed #ccc;
+   vertical-align:top;
+  }
+  .right{
+   text-align:right;
+   white-space:nowrap;
+  }
+  .total{
+   display:flex;
+   justify-content:space-between;
+   font-size:18px;
+   font-weight:bold;
+   margin-top:15px;
+  }
+  .footer{
+   text-align:center;
+   margin-top:25px;
+   line-height:1.6;
+  }
+  @media print{
+   body{padding:5px}
+   @page{margin:8mm}
+  }
+ </style>
+ </head>
+ <body>
+
+ <div class="center">
+  <div class="brand">BAHBUZ</div>
+  <div class="subtitle">FOOD & DRINK</div>
+  <p>BUKTI PESANAN PELANGGAN</p>
+ </div>
+
+ <div class="line"></div>
+
+ <div class="center">
+  <div class="number">${escapeHTML(nomor)}</div>
+  <div>${escapeHTML(tanggal)}</div>
+ </div>
+
+ <div class="line"></div>
+
+ <div class="details">
+  <p><strong>Nama:</strong> ${escapeHTML(order.customer_name || "-")}</p>
+  <p><strong>No. HP:</strong> ${escapeHTML(order.customer_phone || "-")}</p>
+  <p><strong>Metode:</strong> ${escapeHTML(order.delivery_method || "-")}</p>
+  <p><strong>Alamat:</strong> ${alamat}</p>
+  <p><strong>Status:</strong> ${escapeHTML(order.status || "BARU")}</p>
+ </div>
+
+ <div class="line"></div>
+
+ <strong>DAFTAR PESANAN</strong>
+
+ <table>
+  ${rows || '<tr><td>Rincian produk tidak tersedia.</td></tr>'}
+ </table>
+
+ <div class="total">
+  <span>TOTAL</span>
+  <span>${money(order.total)}</span>
+ </div>
+
+ <div class="line"></div>
+
+ <p><strong>Catatan:</strong> ${catatan}</p>
+
+ <div class="footer">
+  <strong>TERIMA KASIH</strong><br>
+  Telah memesan di BAHBUZ FOOD & DRINK<br>
+  Semoga hari Anda menyenangkan.
+ </div>
+
+ </body>
+ </html>
+ `;
+
+ printWindow.document.open();
+ printWindow.document.write(html);
+ printWindow.document.close();
+
+ printWindow.onload = function(){
+  printWindow.focus();
+  printWindow.print();
+ };
 }
 
 async function updateStatus(id,status,button){
-  button.disabled = true;
-  button.textContent = "MENYIMPAN...";
+ button.disabled = true;
+ button.textContent = "MENYIMPAN...";
 
-  const {error} = await db
-    .from("orders")
-    .update({status:status})
-    .eq("id",id);
+ const {error} = await db
+  .from("orders")
+  .update({status:status})
+  .eq("id",id);
 
-  if(error){
-    alert("Gagal mengubah status: " + error.message);
-    button.disabled = false;
-    button.textContent = "SIMPAN STATUS";
-    return;
-  }
+ if(error){
+  alert("Gagal mengubah status: " + error.message);
+  button.disabled = false;
+  button.textContent = "SIMPAN STATUS";
+  return;
+ }
 
-  const order = allOrders.find(o => o.id === id);
-  if(order) order.status = status;
+ const order = allOrders.find(o => o.id === id);
+ if(order) order.status = status;
 
-  updateStats();
-  renderOrders();
-  alert("Status pesanan berhasil diperbarui.");
+ updateStats();
+ renderOrders();
+
+ alert("Status pesanan berhasil diperbarui.");
 }
 
 async function logout(){
-  await db.auth.signOut();
-  window.location.href = "admin.html";
+ await db.auth.signOut();
+ window.location.href = "admin.html";
 }
 
 async function start(){
-  const allowed = await checkAdmin();
-  if(allowed) await loadOrders();
+ const allowed = await checkAdmin();
+
+ if(allowed){
+  await loadOrders();
+ }
 }
 
 start();

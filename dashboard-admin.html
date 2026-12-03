@@ -10,184 +10,123 @@
 
 <style>
 *{box-sizing:border-box}
-
-body{
- margin:0;
- font-family:Arial,sans-serif;
- background:#f4f7f1;
- color:#203b2b;
-}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
 
 header{
- background:#176b3a;
- color:white;
- padding:20px;
- display:flex;
- justify-content:space-between;
- align-items:center;
- gap:12px;
- flex-wrap:wrap;
+ background:#176b3a;color:white;padding:20px;
+ display:flex;justify-content:space-between;
+ align-items:center;gap:12px;flex-wrap:wrap
 }
-
 header h2{margin:0;font-size:23px}
 header p{margin:6px 0 0;color:#e8f5bd;font-size:13px}
 
-button{
- border:0;
- border-radius:9px;
- padding:12px 16px;
- font-weight:bold;
- cursor:pointer;
-}
-
+button{border:0;border-radius:9px;padding:12px 16px;font-weight:bold;cursor:pointer}
 button:hover{opacity:.9}
+.logout{background:#e8bd36;color:#203b2b}
 
-.logout{
- background:#e8bd36;
- color:#203b2b;
+main{max-width:1150px;margin:25px auto;padding:0 18px}
+
+.welcome,.stock-card{
+ background:white;padding:22px;border-radius:16px;
+ margin-bottom:18px;box-shadow:0 3px 15px #0000000c
 }
-
-main{
- max-width:1150px;
- margin:25px auto;
- padding:0 18px;
-}
-
-.welcome{
- background:white;
- padding:22px;
- border-radius:16px;
- margin-bottom:18px;
- box-shadow:0 3px 15px #0000000c;
-}
-
 .welcome h2{margin:0 0 8px}
 .welcome p{color:#777;margin:0}
+#status{margin-top:13px;color:#176b3a;font-size:13px}
 
-#status{
- margin-top:13px;
- color:#176b3a;
- font-size:13px;
-}
+.refresh{background:#e8bd36;color:#203b2b;margin-top:15px}
 
-.section-title{
- margin:25px 0 12px;
- font-size:18px;
-}
+.section-title{margin:25px 0 12px;font-size:18px}
 
 .stats{
- display:grid;
- grid-template-columns:repeat(4,minmax(0,1fr));
- gap:13px;
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:13px
 }
-
 .stat{
- background:white;
- padding:18px;
- border-radius:14px;
- box-shadow:0 3px 15px #0000000c;
- min-width:0;
+ background:white;padding:18px;border-radius:14px;
+ box-shadow:0 3px 15px #0000000c;min-width:0
 }
-
-.stat small{
- color:#777;
- font-size:12px;
-}
-
+.stat small{color:#777;font-size:12px}
 .stat h2{
- font-size:25px;
- margin:10px 0 0;
- color:#176b3a;
- overflow-wrap:anywhere;
+ font-size:25px;margin:10px 0 0;color:#176b3a;
+ overflow-wrap:anywhere
 }
-
-.stat.revenue{
- background:#176b3a;
- color:white;
-}
-
-.stat.revenue small,
-.stat.revenue h2{
- color:white;
-}
-
-.stat.today{
- background:#fff8df;
-}
-
+.stat.revenue{background:#176b3a;color:white}
+.stat.revenue small,.stat.revenue h2{color:white}
+.stat.today{background:#fff8df}
 .stat.today h2{color:#a77900}
 
+.stock-summary{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:10px;margin:15px 0
+}
+.stock-number{
+ padding:14px;border-radius:11px;background:#f5f7f2
+}
+.stock-number small{display:block;color:#68756b;font-size:12px}
+.stock-number strong{display:block;font-size:23px;margin-top:7px}
+.stock-number.safe strong{color:#176b3a}
+.stock-number.warning strong{color:#b77900}
+.stock-number.empty strong{color:#c62828}
+
+.stock-list{margin-top:12px}
+.stock-row{
+ display:flex;justify-content:space-between;align-items:center;
+ gap:12px;padding:13px 0;border-bottom:1px solid #eee
+}
+.stock-row:last-child{border-bottom:0}
+.stock-name{font-weight:bold;font-size:14px}
+.stock-detail{font-size:12px;color:#777;margin-top:5px}
+.stock-badge{
+ display:inline-block;padding:7px 10px;border-radius:20px;
+ font-size:11px;font-weight:bold;white-space:nowrap
+}
+.badge-safe{background:#e5f5e9;color:#176b3a}
+.badge-warning{background:#fff2d6;color:#a66b00}
+.badge-empty{background:#ffe8e8;color:#b42318}
+.stock-empty-message{
+ padding:15px;background:#e8f5e9;border-radius:10px;
+ color:#176b3a;font-size:13px;line-height:1.6
+}
+.stock-loading{font-size:13px;color:#777}
+
 .menu{
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:15px;
- margin-top:15px;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:15px;margin-top:15px
 }
-
 .menu-item{
- background:white;
- padding:20px;
- border-radius:15px;
- box-shadow:0 3px 15px #0000000c;
- min-width:0;
+ background:white;padding:20px;border-radius:15px;
+ box-shadow:0 3px 15px #0000000c;min-width:0
 }
+.menu-item h3{margin:0 0 9px;color:#176b3a;font-size:17px}
+.menu-item p{font-size:13px;color:#777;line-height:1.5;min-height:40px}
+.menu-item button{background:#176b3a;color:white;width:100%;margin-top:8px}
+.menu-item.report button{background:#d5a928;color:#203b2b}
 
-.menu-item h3{
- margin:0 0 9px;
- color:#176b3a;
- font-size:17px;
-}
-
-.menu-item p{
- font-size:13px;
- color:#777;
- line-height:1.5;
- min-height:40px;
-}
-
-.menu-item button{
- background:#176b3a;
- color:white;
- width:100%;
- margin-top:8px;
-}
-
-.menu-item.report button{
- background:#d5a928;
- color:#203b2b;
-}
-
-.refresh{
- background:#e8bd36;
- color:#203b2b;
- margin-top:15px;
-}
-
-.footer{
- text-align:center;
- color:#888;
- font-size:12px;
- padding:25px 10px;
-}
+.footer{text-align:center;color:#888;font-size:12px;padding:25px 10px}
 
 @media(max-width:800px){
  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
  .menu{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-
 @media(max-width:480px){
  header{padding:16px}
  header h2{font-size:19px}
  main{margin:15px auto;padding:0 12px}
- .welcome{padding:17px}
+ .welcome,.stock-card{padding:16px}
  .stat{padding:13px}
  .stat h2{font-size:21px}
  .stat small{font-size:11px}
+ .stock-summary{gap:7px}
+ .stock-number{padding:10px}
+ .stock-number strong{font-size:20px}
  .menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
  .menu-item{padding:13px}
  .menu-item h3{font-size:14px}
  .menu-item p{font-size:11px;min-height:65px}
  .menu-item button{font-size:11px;padding:10px 5px}
+ .stock-name{font-size:12px}
+ .stock-badge{font-size:10px;padding:6px 7px}
 }
 </style>
 </head>
@@ -204,99 +143,141 @@ main{
 
 <main>
 
- <section class="welcome">
-  <h2>Selamat Datang, Admin! 👋</h2>
-  <p>Kelola toko BAHBUZ FOOD & DRINK dari satu tempat.</p>
-  <div id="status">Memeriksa akun admin...</div>
-  <button class="refresh" onclick="loadDashboard()">↻ MUAT ULANG DATA</button>
- </section>
+<section class="welcome">
+ <h2>Selamat Datang, Admin! 👋</h2>
+ <p>Kelola toko BAHBUZ FOOD & DRINK dari satu tempat.</p>
+ <div id="status">Memeriksa akun admin...</div>
+ <button class="refresh" onclick="loadDashboard()">↻ MUAT ULANG DATA</button>
+</section>
 
- <h3 class="section-title">📊 Ringkasan Toko</h3>
+<h3 class="section-title">📊 Ringkasan Toko</h3>
 
- <section class="stats">
+<section class="stats">
 
-  <div class="stat">
-   <small>Total Produk</small>
-   <h2 id="totalProducts">0</h2>
-  </div>
-
-  <div class="stat">
-   <small>Total Kategori</small>
-   <h2 id="totalCategories">0</h2>
-  </div>
-
-  <div class="stat">
-   <small>Total Pesanan</small>
-   <h2 id="totalOrders">0</h2>
-  </div>
-
-  <div class="stat today">
-   <small>Pesanan Hari Ini</small>
-   <h2 id="todayOrders">0</h2>
-  </div>
-
-  <div class="stat revenue">
-   <small>💰 OMZET HARI INI</small>
-   <h2 id="todayRevenue">Rp0</h2>
-  </div>
-
-  <div class="stat">
-   <small>🛍️ Pesanan Diproses</small>
-   <h2 id="processingOrders">0</h2>
-  </div>
-
-  <div class="stat">
-   <small>✅ Pesanan Selesai</small>
-   <h2 id="completedOrders">0</h2>
-  </div>
-
-  <div class="stat">
-   <small>❌ Pesanan Dibatalkan</small>
-   <h2 id="cancelledOrders">0</h2>
-  </div>
-
- </section>
-
- <h3 class="section-title">⚙️ Menu Pengelolaan</h3>
-
- <section class="menu">
-
-  <div class="menu-item">
-   <h3>🍔 Kelola Produk</h3>
-   <p>Tambah menu makanan, minuman, foto, harga dan stok.</p>
-   <button onclick="location.href='produk-admin.html'">BUKA PRODUK</button>
-  </div>
-
-  <div class="menu-item">
-   <h3>📂 Kelola Kategori</h3>
-   <p>Pengaturan kategori makanan, minuman dan camilan.</p>
-   <button onclick="location.href='kategori-admin.html'">BUKA KATEGORI</button>
-  </div>
-
-  <div class="menu-item">
-   <h3>🎁 Promo</h3>
-   <p>Atur produk promo dan penawaran khusus.</p>
-   <button onclick="location.href='promo-admin.html'">BUKA PROMO</button>
-  </div>
-
-  <div class="menu-item">
-   <h3>🛍️ Pesanan</h3>
-   <p>Lihat pesanan pelanggan, total pembayaran dan status pesanan.</p>
-   <button onclick="location.href='pesanan-admin.html'">BUKA PESANAN</button>
-  </div>
-
-  <div class="menu-item report">
-   <h3>📊 Laporan Penjualan</h3>
-   <p>Lihat omzet, jumlah transaksi, produk terlaris dan laporan penjualan.</p>
-   <button onclick="location.href='laporan-admin.html'">BUKA LAPORAN</button>
-  </div>
-
- </section>
-
- <div class="footer">
-  BAHBUZ FOOD & DRINK<br>
-  Admin Dashboard
+ <div class="stat">
+  <small>Total Produk</small>
+  <h2 id="totalProducts">0</h2>
  </div>
+
+ <div class="stat">
+  <small>Total Kategori</small>
+  <h2 id="totalCategories">0</h2>
+ </div>
+
+ <div class="stat">
+  <small>Total Pesanan</small>
+  <h2 id="totalOrders">0</h2>
+ </div>
+
+ <div class="stat today">
+  <small>Pesanan Hari Ini</small>
+  <h2 id="todayOrders">0</h2>
+ </div>
+
+ <div class="stat revenue">
+  <small>💰 OMZET HARI INI</small>
+  <h2 id="todayRevenue">Rp0</h2>
+ </div>
+
+ <div class="stat">
+  <small>🛍️ Pesanan Diproses</small>
+  <h2 id="processingOrders">0</h2>
+ </div>
+
+ <div class="stat">
+  <small>✅ Pesanan Selesai</small>
+  <h2 id="completedOrders">0</h2>
+ </div>
+
+ <div class="stat">
+  <small>❌ Pesanan Dibatalkan</small>
+  <h2 id="cancelledOrders">0</h2>
+ </div>
+
+</section>
+
+<h3 class="section-title">📦 Peringatan Stok Produk</h3>
+
+<section class="stock-card">
+
+ <p class="stock-loading" id="stockStatus">
+  Memeriksa stok produk...
+ </p>
+
+ <div class="stock-summary">
+
+  <div class="stock-number safe">
+   <small>Stok Aman</small>
+   <strong id="safeStock">0</strong>
+  </div>
+
+  <div class="stock-number warning">
+   <small>Stok Menipis</small>
+   <strong id="lowStock">0</strong>
+  </div>
+
+  <div class="stock-number empty">
+   <small>Stok Habis</small>
+   <strong id="emptyStock">0</strong>
+  </div>
+
+ </div>
+
+ <h3 style="margin-bottom:5px">Daftar Produk Perlu Restok</h3>
+ <p class="stock-loading">Produk dengan stok 5 atau kurang.</p>
+
+ <div class="stock-list" id="stockList">
+  Memuat daftar stok...
+ </div>
+
+ <div class="actions">
+  <button class="refresh" onclick="location.href='produk-admin.html'">
+   KELOLA STOK PRODUK
+  </button>
+ </div>
+
+</section>
+
+<h3 class="section-title">⚙️ Menu Pengelolaan</h3>
+
+<section class="menu">
+
+ <div class="menu-item">
+  <h3>🍔 Kelola Produk</h3>
+  <p>Tambah menu makanan, minuman, foto, harga dan stok.</p>
+  <button onclick="location.href='produk-admin.html'">BUKA PRODUK</button>
+ </div>
+
+ <div class="menu-item">
+  <h3>📂 Kelola Kategori</h3>
+  <p>Pengaturan kategori makanan, minuman dan camilan.</p>
+  <button onclick="location.href='kategori-admin.html'">BUKA KATEGORI</button>
+ </div>
+
+ <div class="menu-item">
+  <h3>🎁 Promo</h3>
+  <p>Atur produk promo dan penawaran khusus.</p>
+  <button onclick="location.href='promo-admin.html'">BUKA PROMO</button>
+ </div>
+
+ <div class="menu-item">
+  <h3>🛍️ Pesanan</h3>
+  <p>Lihat pesanan pelanggan, total pembayaran dan status pesanan.</p>
+  <button onclick="location.href='pesanan-admin.html'">BUKA PESANAN</button>
+ </div>
+
+ <div class="menu-item report">
+  <h3>📊 Laporan Penjualan</h3>
+  <p>Lihat omzet, jumlah transaksi, produk terlaris dan laporan penjualan.</p>
+  <button onclick="location.href='laporan-admin.html'">BUKA LAPORAN</button>
+ </div>
+
+</section>
+
+<div class="footer">
+ BAHBUZ FOOD & DRINK<br>
+ Admin Dashboard
+</div>
 
 </main>
 
@@ -326,7 +307,6 @@ function localDate(date){
  return `${y}-${m}-${d}`;
 }
 
-/* CEK LOGIN ADMIN */
 async function checkAdmin(){
 
  const status=document.getElementById("status");
@@ -350,19 +330,16 @@ async function checkAdmin(){
  }
 
  isAdmin=true;
-
  status.textContent="Login sebagai "+user.email;
 
  await loadDashboard();
 }
 
-/* MEMUAT DATA DASHBOARD */
 async function loadDashboard(){
 
  if(!isAdmin)return;
 
  const status=document.getElementById("status");
-
  status.textContent="Sedang memperbarui data dashboard...";
 
  const today=localDate(new Date());
@@ -384,99 +361,145 @@ async function loadDashboard(){
   cancelled
  ]=await Promise.all([
 
-  db.from("products")
-   .select("id",{count:"exact",head:true}),
-
-  db.from("categories")
-   .select("id",{count:"exact",head:true}),
-
-  db.from("orders")
-   .select("id",{count:"exact",head:true}),
+  db.from("products").select("id",{count:"exact",head:true}),
+  db.from("categories").select("id",{count:"exact",head:true}),
+  db.from("orders").select("id",{count:"exact",head:true}),
 
   db.from("orders")
    .select("total,status,created_at")
    .gte("created_at",startTime.toISOString())
    .lt("created_at",endTime.toISOString()),
 
-  db.from("orders")
-   .select("id",{count:"exact",head:true})
+  db.from("orders").select("id",{count:"exact",head:true})
    .eq("status","DIPROSES"),
 
-  db.from("orders")
-   .select("id",{count:"exact",head:true})
+  db.from("orders").select("id",{count:"exact",head:true})
    .eq("status","SELESAI"),
 
-  db.from("orders")
-   .select("id",{count:"exact",head:true})
+  db.from("orders").select("id",{count:"exact",head:true})
    .eq("status","DIBATALKAN")
-
  ]);
 
  const errors=[
-  products.error,
-  categories.error,
-  orders.error,
-  todayData.error,
-  processing.error,
-  completed.error,
-  cancelled.error
+  products.error,categories.error,orders.error,
+  todayData.error,processing.error,completed.error,cancelled.error
  ].filter(Boolean);
 
  if(errors.length){
-  status.textContent="Gagal memperbarui sebagian data: "+errors[0].message;
+  status.textContent="Gagal memperbarui data: "+errors[0].message;
   return;
  }
 
- /* TOTAL PRODUK DAN KATEGORI */
- document.getElementById("totalProducts").textContent=
-  products.count??0;
+ document.getElementById("totalProducts").textContent=products.count??0;
+ document.getElementById("totalCategories").textContent=categories.count??0;
+ document.getElementById("totalOrders").textContent=orders.count??0;
 
- document.getElementById("totalCategories").textContent=
-  categories.count??0;
-
- document.getElementById("totalOrders").textContent=
-  orders.count??0;
-
- /* PESANAN HARI INI */
  const todayOrders=todayData.data||[];
 
- document.getElementById("todayOrders").textContent=
-  todayOrders.length;
+ document.getElementById("todayOrders").textContent=todayOrders.length;
 
- /* OMZET HARI INI: HANYA PESANAN SELESAI */
  let revenue=0;
 
  todayOrders.forEach(order=>{
-
   if(String(order.status).toUpperCase()==="SELESAI"){
    revenue+=Number(order.total)||0;
   }
-
  });
 
- document.getElementById("todayRevenue").textContent=
-  rupiah(revenue);
+ document.getElementById("todayRevenue").textContent=rupiah(revenue);
 
- /* STATUS PESANAN */
- document.getElementById("processingOrders").textContent=
-  processing.count??0;
+ document.getElementById("processingOrders").textContent=processing.count??0;
+ document.getElementById("completedOrders").textContent=completed.count??0;
+ document.getElementById("cancelledOrders").textContent=cancelled.count??0;
 
- document.getElementById("completedOrders").textContent=
-  completed.count??0;
-
- document.getElementById("cancelledOrders").textContent=
-  cancelled.count??0;
+ await loadStock();
 
  status.textContent=
   "Data dashboard berhasil diperbarui. Terakhir diperbarui: "+
   new Date().toLocaleTimeString("id-ID");
 }
 
-/* KELUAR */
+/* PEMERIKSAAN STOK MINIMUM 5 */
+async function loadStock(){
+
+ const stockStatus=document.getElementById("stockStatus");
+ const stockList=document.getElementById("stockList");
+
+ stockStatus.textContent="Sedang memeriksa stok produk...";
+ stockList.textContent="Memuat daftar stok...";
+
+ const {data:products,error}=await db
+  .from("products")
+  .select("id,name,stock,is_available")
+  .order("stock",{ascending:true});
+
+ if(error){
+  stockStatus.textContent="Gagal memuat stok: "+error.message;
+  stockList.textContent="Data stok tidak dapat ditampilkan.";
+  return;
+ }
+
+ const allProducts=products||[];
+
+ const safe=allProducts.filter(p=>Number(p.stock)>5);
+ const low=allProducts.filter(p=>Number(p.stock)>0 && Number(p.stock)<=5);
+ const empty=allProducts.filter(p=>Number(p.stock)<=0);
+
+ document.getElementById("safeStock").textContent=safe.length;
+ document.getElementById("lowStock").textContent=low.length;
+ document.getElementById("emptyStock").textContent=empty.length;
+
+ const needRestock=allProducts.filter(p=>Number(p.stock)<=5);
+
+ stockStatus.textContent=
+  "Total produk diperiksa: "+allProducts.length+
+  " produk. Batas minimum stok adalah 5.";
+
+ stockList.innerHTML="";
+
+ if(needRestock.length===0){
+  const message=document.createElement("div");
+  message.className="stock-empty-message";
+  message.textContent="Alhamdulillah! Semua produk memiliki stok lebih dari 5. Belum ada produk yang perlu direstok.";
+  stockList.appendChild(message);
+  return;
+ }
+
+ needRestock.forEach(product=>{
+
+  const row=document.createElement("div");
+  row.className="stock-row";
+
+  const info=document.createElement("div");
+
+  const name=document.createElement("div");
+  name.className="stock-name";
+  name.textContent=product.name;
+
+  const detail=document.createElement("div");
+  detail.className="stock-detail";
+  detail.textContent="Sisa stok: "+Number(product.stock);
+
+  info.append(name,detail);
+
+  const badge=document.createElement("span");
+  badge.className="stock-badge";
+
+  if(Number(product.stock)<=0){
+   badge.classList.add("badge-empty");
+   badge.textContent="STOK HABIS";
+  }else{
+   badge.classList.add("badge-warning");
+   badge.textContent="STOK MENIPIS";
+  }
+
+  row.append(info,badge);
+  stockList.appendChild(row);
+ });
+}
+
 async function logout(){
-
  await db.auth.signOut();
-
  window.location.href="admin.html";
 }
 

@@ -249,6 +249,7 @@ footer{
  cursor:pointer;
  margin-top:10px;
 }
+.primary-button:disabled{opacity:.6;cursor:not-allowed}
 .secondary-button{
  width:100%;
  border:1px solid #ccd8ce;
@@ -270,6 +271,91 @@ footer{
 }
 .form-group textarea{min-height:75px;resize:vertical}
 .note{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* CEK PESANAN */
+.order-check{
+ background:white;
+ border:1px solid #e2eae3;
+ border-radius:14px;
+ padding:22px;
+ margin:28px 0;
+ box-shadow:0 3px 12px #0000000a;
+}
+.order-check-intro{
+ color:var(--muted);
+ line-height:1.6;
+ font-size:14px;
+ margin-top:-8px;
+}
+.order-result{
+ display:none;
+ margin-top:18px;
+ border-top:1px solid #e5ebe6;
+ padding-top:16px;
+}
+.order-result.show{display:block}
+.order-status{
+ display:inline-block;
+ padding:7px 12px;
+ border-radius:20px;
+ background:#e8f1e9;
+ color:var(--green);
+ font-size:12px;
+ font-weight:bold;
+ margin-bottom:12px;
+}
+.order-status.cancelled{
+ background:#fdeaea;
+ color:#b42323;
+}
+.order-status.processing{
+ background:#fff4d6;
+ color:#8a5b00;
+}
+.order-detail{
+ font-size:14px;
+ line-height:1.7;
+ margin:8px 0;
+}
+.order-items{
+ border-top:1px dashed #dce5dd;
+ border-bottom:1px dashed #dce5dd;
+ padding:10px 0;
+ margin:12px 0;
+}
+.order-item-line{
+ display:flex;
+ justify-content:space-between;
+ gap:12px;
+ font-size:13px;
+ padding:5px 0;
+}
+.order-total{
+ display:flex;
+ justify-content:space-between;
+ font-weight:bold;
+ color:var(--dark);
+ padding:10px 0;
+}
+.order-message{
+ font-size:13px;
+ line-height:1.6;
+ color:var(--muted);
+ margin-top:12px;
+}
+.cancel-button{
+ width:100%;
+ border:0;
+ background:var(--red);
+ color:white;
+ padding:13px;
+ border-radius:9px;
+ font-weight:bold;
+ cursor:pointer;
+ margin-top:12px;
+}
+.cancel-button:disabled{opacity:.6;cursor:not-allowed}
+
 @media(max-width:850px){
  .products{grid-template-columns:repeat(3,1fr)}
 }
@@ -285,6 +371,7 @@ footer{
  .price{font-size:15px}
  .price-promo{font-size:17px}
  .category-cards{grid-template-columns:repeat(2,1fr)}
+ .order-check{padding:16px}
 }
 </style>
 </head>
@@ -303,6 +390,30 @@ footer{
 </section>
 
 <main class="container">
+
+ <!-- CEK DAN BATALKAN PESANAN -->
+ <section class="order-check" id="cekPesanan">
+  <h2 class="section-title">📦 Cek / Batalkan Pesanan</h2>
+  <p class="order-check-intro">
+   Masukkan nomor pesanan dan nomor WhatsApp yang digunakan saat memesan untuk melihat status pesanan Anda.
+  </p>
+
+  <div class="form-group">
+   <label>Kode pesanan</label>
+   <input id="orderCode" placeholder="Contoh: BHZ-12345678" autocomplete="off">
+  </div>
+
+  <div class="form-group">
+   <label>Nomor WhatsApp saat memesan</label>
+   <input id="orderPhone" type="tel" placeholder="Contoh: 08123456789">
+  </div>
+
+  <button class="primary-button" id="checkOrderButton" onclick="checkCustomerOrder()">
+   CEK PESANAN SAYA
+  </button>
+
+  <div class="order-result" id="orderResult"></div>
+ </section>
 
  <h2 class="section-title">Pilih Kategori</h2>
  <div class="category-cards">
@@ -387,7 +498,7 @@ footer{
    <textarea id="catatan" placeholder="Contoh: tidak pedas, sambal dipisah..."></textarea>
   </div>
 
-  <p class="note">Setelah pesanan berhasil disimpan, WhatsApp akan terbuka untuk mengirim rincian pesanan kepada admin.</p>
+  <p class="note">Setelah pesanan berhasil disimpan, WhatsApp akan terbuka untuk mengirim rincian pesanan kepada admin. Simpan kode pesanan untuk mengecek atau membatalkan pesanan.</p>
   <button class="primary-button" id="sendOrderButton" onclick="sendOrder()">KIRIM PESANAN</button>
   <button class="secondary-button" onclick="closeModal('checkoutModal')">KEMBALI</button>
  </div>
@@ -404,6 +515,10 @@ let products = [];
 let cart = [];
 let category = "Semua";
 let categories = [];
+
+/* Data pesanan yang sedang diperiksa */
+let checkedOrder = null;
+let checkedPhone = "";
 
 const money = n => new Intl.NumberFormat("id-ID", {
  style:"currency",
@@ -457,7 +572,7 @@ function renderFilters() {
  box.innerHTML = names.map(name => `
   <button class="filter ${category === name ? "active" : ""}"
    onclick="chooseCategory(${JSON.stringify(name)})">
-   ${name}
+   ${escapeHTML(name)}
   </button>
  `).join("");
 }
@@ -673,6 +788,219 @@ function addressToggle() {
  group.style.display = metode === "Pengantaran" ? "block" : "none";
 }
 
+/* =====================================
+   CEK PESANAN PELANGGAN
+===================================== */
+
+async function checkCustomerOrder() {
+ const kode = document.getElementById("orderCode").value.trim().toUpperCase();
+ const hp = document.getElementById("orderPhone").value.trim();
+ const button = document.getElementById("checkOrderButton");
+ const result = document.getElementById("orderResult");
+
+ if(!kode || !hp) {
+  alert("Kode pesanan dan nomor WhatsApp wajib diisi.");
+  return;
+ }
+
+ if(!/^[0-9+\-\s()]{8,20}$/.test(hp)) {
+  alert("Nomor WhatsApp tidak valid.");
+  return;
+ }
+
+ button.disabled = true;
+ button.textContent = "SEDANG MEMERIKSA...";
+ result.classList.remove("show");
+ result.innerHTML = "";
+
+ checkedOrder = null;
+ checkedPhone = "";
+
+ try {
+  const {data,error} = await db.rpc("customer_get_bahbuz_order",{
+   p_order_code:kode,
+   p_customer_phone:hp
+  });
+
+  if(error) throw error;
+
+  const hasil = typeof data === "string" ? JSON.parse(data) : data;
+
+  if(!hasil || !hasil.success || !hasil.order_id) {
+   throw new Error("Data pesanan tidak ditemukan.");
+  }
+
+  checkedOrder = hasil;
+  checkedPhone = hp;
+
+  renderCustomerOrder(hasil);
+
+ } catch(error) {
+  console.error("Gagal memeriksa pesanan:",error);
+  result.innerHTML = `
+   <div class="order-message" style="color:#b42323">
+    ${escapeHTML(error.message || "Pesanan tidak dapat ditemukan.")}
+   </div>
+  `;
+  result.classList.add("show");
+ } finally {
+  button.disabled = false;
+  button.textContent = "CEK PESANAN SAYA";
+ }
+}
+
+function renderCustomerOrder(order) {
+ const result = document.getElementById("orderResult");
+ const status = String(order.status || "").toUpperCase();
+
+ let statusClass = "";
+ if(status === "DIBATALKAN") statusClass = "cancelled";
+ if(status === "DIPROSES" || status === "SELESAI") statusClass = "processing";
+
+ const items = Array.isArray(order.items) ? order.items : [];
+
+ const tanggal = order.created_at
+  ? new Date(order.created_at).toLocaleString("id-ID")
+  : "-";
+
+ let itemHTML = "";
+
+ if(items.length) {
+  itemHTML = items.map(item => `
+   <div class="order-item-line">
+    <span>
+     ${escapeHTML(item.product_name)} × ${Number(item.quantity || 0)}
+    </span>
+    <strong>${money(item.subtotal)}</strong>
+   </div>
+  `).join("");
+ } else {
+  itemHTML = '<div class="order-message">Rincian produk tidak tersedia.</div>';
+ }
+
+ let tombolBatal = "";
+
+ if(status === "BARU") {
+  tombolBatal = `
+   <button class="cancel-button" id="cancelCustomerButton" onclick="cancelCustomerOrder()">
+    BATALKAN PESANAN
+   </button>
+  `;
+ }
+
+ let keterangan = "";
+
+ if(status === "BARU") {
+  keterangan = "Pesanan masih berstatus BARU. Anda masih dapat membatalkan pesanan sendiri.";
+ } else if(status === "DIPROSES") {
+  keterangan = "Pesanan sudah diproses. Untuk perubahan atau pembatalan, silakan hubungi admin.";
+ } else if(status === "SELESAI") {
+  keterangan = "Pesanan sudah selesai dan tidak dapat dibatalkan.";
+ } else if(status === "DIBATALKAN") {
+  keterangan = "Pesanan ini sudah dibatalkan. Stok tidak akan dikembalikan dua kali.";
+ } else {
+  keterangan = "Silakan hubungi admin untuk informasi lebih lanjut mengenai status pesanan.";
+ }
+
+ result.innerHTML = `
+  <div class="order-status ${statusClass}">
+   STATUS: ${escapeHTML(status)}
+  </div>
+
+  <div class="order-detail">
+   <strong>Nomor Pesanan:</strong> ${escapeHTML(order.order_code || "")}<br>
+   <strong>Nama:</strong> ${escapeHTML(order.customer_name || "-")}<br>
+   <strong>Tanggal:</strong> ${escapeHTML(tanggal)}<br>
+   <strong>Metode:</strong> ${escapeHTML(order.delivery_method || "-")}
+   ${
+    order.delivery_address
+    ? `<br><strong>Alamat:</strong> ${escapeHTML(order.delivery_address)}`
+    : ""
+   }
+  </div>
+
+  <div class="order-items">
+   <strong>Rincian Pesanan</strong>
+   ${itemHTML}
+  </div>
+
+  <div class="order-total">
+   <span>Total Pesanan</span>
+   <span>${money(order.total)}</span>
+  </div>
+
+  <div class="order-message">${escapeHTML(keterangan)}</div>
+  ${tombolBatal}
+ `;
+
+ result.classList.add("show");
+}
+
+/* =====================================
+   BATALKAN PESANAN PELANGGAN
+===================================== */
+
+async function cancelCustomerOrder() {
+ if(!checkedOrder || !checkedOrder.order_id || !checkedPhone) {
+  alert("Silakan cek pesanan terlebih dahulu.");
+  return;
+ }
+
+ if(String(checkedOrder.status).toUpperCase() !== "BARU") {
+  alert("Pesanan ini tidak dapat dibatalkan sendiri.");
+  return;
+ }
+
+ const yakin = confirm(
+  "Apakah kakak yakin ingin membatalkan pesanan ini?\n\n" +
+  "Jika dibatalkan, stok produk akan dikembalikan dan pesanan tidak dapat dilanjutkan kembali."
+ );
+
+ if(!yakin) return;
+
+ const button = document.getElementById("cancelCustomerButton");
+ if(button) {
+  button.disabled = true;
+  button.textContent = "MEMBATALKAN PESANAN...";
+ }
+
+ try {
+  const {data,error} = await db.rpc("customer_cancel_bahbuz_order",{
+   p_order_id:checkedOrder.order_id,
+   p_customer_phone:checkedPhone
+  });
+
+  if(error) throw error;
+
+  const hasil = typeof data === "string" ? JSON.parse(data) : data;
+
+  if(!hasil || hasil.success !== true) {
+   throw new Error("Pembatalan pesanan belum berhasil.");
+  }
+
+  alert(hasil.message || "Pesanan berhasil dibatalkan.");
+
+  /* Periksa kembali status terbaru dari database */
+  await checkCustomerOrder();
+
+  /* Perbarui stok yang tampil di menu */
+  await loadProducts();
+
+ } catch(error) {
+  console.error("Gagal membatalkan pesanan:",error);
+  alert("Pembatalan gagal: " + (error.message || "Terjadi kesalahan."));
+
+  if(button) {
+   button.disabled = false;
+   button.textContent = "BATALKAN PESANAN";
+  }
+ }
+}
+
+/* =====================================
+   KIRIM PESANAN
+===================================== */
+
 async function sendOrder() {
  const nama = document.getElementById("nama").value.trim();
  const hp = document.getElementById("hp").value.trim();
@@ -729,9 +1057,11 @@ async function sendOrder() {
    throw new Error("Data pesanan tidak diterima.");
   }
 
+  const nomorPesanan = "BHZ-" +
+   String(hasil.order_id).replace(/-/g,"").slice(0,8).toUpperCase();
+
   let pesan = `*PESANAN BAHBUZ FOOD & DRINK*\n\n`;
- const nomorPesanan = "BHZ-" + String(hasil.order_id).replace(/-/g,"").slice(0,8).toUpperCase();
-pesan += `Nomor Pesanan: ${nomorPesanan}\n`;
+  pesan += `Nomor Pesanan: ${nomorPesanan}\n`;
   pesan += `Nama: ${nama}\n`;
   pesan += `No. HP: ${hp}\n`;
   pesan += `Metode: ${metode}\n`;
@@ -754,6 +1084,7 @@ pesan += `Nomor Pesanan: ${nomorPesanan}\n`;
   }
 
   pesan += `\nMohon konfirmasi pesanan saya. Terima kasih.`;
+  pesan += `\n\n_Simpan kode pesanan ${nomorPesanan} dan nomor WhatsApp Anda untuk mengecek status atau membatalkan pesanan melalui website BAHBUZ._`;
 
   cart = [];
   updateCart();
@@ -772,7 +1103,11 @@ pesan += `Nomor Pesanan: ${nomorPesanan}\n`;
    window.location.href = `https://wa.me/${ADMIN}?text=${encodeURIComponent(pesan)}`;
   }
 
-  alert("Pesanan berhasil disimpan. Silakan kirim pesan WhatsApp kepada admin.");
+  alert(
+   "Pesanan berhasil disimpan.\n\n" +
+   "Kode pesanan: " + nomorPesanan +
+   "\n\nSimpan kode tersebut untuk mengecek status pesanan atau membatalkannya selama masih berstatus BARU."
+  );
 
   loadProducts();
 

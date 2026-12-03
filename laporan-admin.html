@@ -1,0 +1,336 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Penjualan - BAHBUZ FOOD & DRINK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
+header{background:#176b3a;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h2{margin:0}
+header p{margin:6px 0 0;color:#e8f5bd;font-size:13px}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.back{background:#e8bd36;color:#203b2b}
+main{max-width:1150px;margin:25px auto;padding:0 16px}
+.panel,.stat,.table-box{background:white;border-radius:14px;padding:20px;box-shadow:0 3px 15px #0000000c}
+.panel{margin-bottom:18px}
+.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:13px;font-weight:bold}
+input{padding:11px;border:1px solid #ccc;border-radius:8px;font-size:14px}
+.primary{background:#176b3a;color:white}
+.print{background:#e8bd36;color:#203b2b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+.stat small{color:#777}
+.stat h2{font-size:25px;margin:12px 0 0;color:#176b3a;overflow-wrap:anywhere}
+.stat.revenue{background:#176b3a;color:white}
+.stat.revenue small,.stat.revenue h2{color:white}
+.table-box{margin-bottom:20px;overflow:hidden}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:720px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #eee;font-size:13px;vertical-align:top}
+th{background:#edf5ec;color:#176b3a}
+.status{display:inline-block;padding:5px 8px;border-radius:20px;background:#eee;font-size:11px;font-weight:bold}
+.status.SELESAI{background:#d8f4df;color:#176b3a}
+.status.DIBATALKAN{background:#ffe0e0;color:#a32323}
+.status.DIPROSES{background:#fff0c7;color:#805900}
+.status.BARU{background:#e2edff;color:#24518c}
+.items{line-height:1.6;min-width:170px}
+#message{margin:14px 0;color:#176b3a;font-size:14px}
+.total-line{font-weight:bold;color:#176b3a}
+.empty{text-align:center;padding:25px;color:#777}
+@media print{
+ header .back,.filters button{display:none!important}
+ body{background:white}
+ main{max-width:none;margin:10px;padding:0}
+ .panel,.stat,.table-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+ .table-box{break-inside:auto}
+ tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div>
+  <h2>BAHBUZ FOOD & DRINK</h2>
+  <p>LAPORAN PENJUALAN</p>
+ </div>
+ <button class="back" onclick="location.href='dashboard-admin.html'">KEMBALI</button>
+</header>
+
+<main>
+ <section class="panel">
+  <h3>Filter Periode Laporan</h3>
+  <div class="filters">
+   <div class="field">
+    <label for="startDate">Tanggal Awal</label>
+    <input type="date" id="startDate">
+   </div>
+   <div class="field">
+    <label for="endDate">Tanggal Akhir</label>
+    <input type="date" id="endDate">
+   </div>
+   <button class="primary" onclick="loadReport()">TAMPILKAN</button>
+   <button class="print" onclick="window.print()">CETAK / PDF</button>
+  </div>
+  <div id="message">Memeriksa akun admin...</div>
+ </section>
+
+ <section class="stats">
+  <div class="stat revenue">
+   <small>OMZET PESANAN SELESAI</small>
+   <h2 id="revenue">Rp0</h2>
+  </div>
+  <div class="stat">
+   <small>Total Pesanan</small>
+   <h2 id="totalOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Selesai</small>
+   <h2 id="completedOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Diproses</small>
+   <h2 id="processingOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Baru</small>
+   <h2 id="newOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Dibatalkan</small>
+   <h2 id="cancelledOrders">0</h2>
+  </div>
+ </section>
+
+ <section class="table-box">
+  <h3>Rincian Penjualan</h3>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>No.</th>
+      <th>Nomor Pesanan</th>
+      <th>Tanggal</th>
+      <th>Pelanggan</th>
+      <th>Rincian Menu</th>
+      <th>Status</th>
+      <th>Total</th>
+     </tr>
+    </thead>
+    <tbody id="reportRows">
+     <tr><td colspan="7" class="empty">Belum ada data.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </section>
+</main>
+
+<script>
+const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let isAdmin = false;
+
+function rupiah(value){
+ return new Intl.NumberFormat("id-ID",{
+  style:"currency",currency:"IDR",maximumFractionDigits:0
+ }).format(Number(value)||0);
+}
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,function(c){
+  return {
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  }[c];
+ });
+}
+
+function shortNumber(id){
+ return "BHZ-"+String(id).replace(/-/g,"").slice(0,8).toUpperCase();
+}
+
+function localDate(date){
+ const y=date.getFullYear();
+ const m=String(date.getMonth()+1).padStart(2,"0");
+ const d=String(date.getDate()).padStart(2,"0");
+ return `${y}-${m}-${d}`;
+}
+
+function formatDate(value){
+ return new Date(value).toLocaleString("id-ID",{
+  dateStyle:"medium",timeStyle:"short"
+ });
+}
+
+async function checkAdmin(){
+ const message=document.getElementById("message");
+
+ const {data:{user},error}=await db.auth.getUser();
+
+ if(error || !user){
+  window.location.href="admin.html";
+  return;
+ }
+
+ const {data:admin,error:adminError}=await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(adminError || !admin){
+  message.textContent="Akses admin tidak ditemukan.";
+  return;
+ }
+
+ isAdmin=true;
+ message.textContent="Login sebagai "+user.email;
+
+ const today=localDate(new Date());
+ document.getElementById("startDate").value=today;
+ document.getElementById("endDate").value=today;
+
+ await loadReport();
+}
+
+async function loadReport(){
+ if(!isAdmin)return;
+
+ const start=document.getElementById("startDate").value;
+ const end=document.getElementById("endDate").value;
+ const message=document.getElementById("message");
+ const tbody=document.getElementById("reportRows");
+
+ if(!start || !end){
+  message.textContent="Silakan pilih tanggal awal dan akhir.";
+  return;
+ }
+
+ if(start>end){
+  message.textContent="Tanggal awal tidak boleh melewati tanggal akhir.";
+  return;
+ }
+
+ message.textContent="Sedang mengambil data laporan...";
+ tbody.innerHTML='<tr><td colspan="7" class="empty">Memuat data...</td></tr>';
+
+ const startTime=new Date(start+"T00:00:00");
+ const endTime=new Date(end+"T00:00:00");
+ endTime.setDate(endTime.getDate()+1);
+
+ const {data:orders,error}=await db
+  .from("orders")
+  .select("id,customer_name,customer_phone,delivery_method,delivery_address,notes,total,status,created_at")
+  .gte("created_at",startTime.toISOString())
+  .lt("created_at",endTime.toISOString())
+  .order("created_at",{ascending:false});
+
+ if(error){
+  message.textContent="Gagal mengambil pesanan: "+error.message;
+  tbody.innerHTML='<tr><td colspan="7" class="empty">Data gagal dimuat.</td></tr>';
+  return;
+ }
+
+ const list=orders||[];
+ const ids=list.map(o=>o.id);
+ let items=[];
+
+ if(ids.length){
+  const {data:itemData,error:itemError}=await db
+   .from("order_items")
+   .select("order_id,product_name,price,quantity,subtotal")
+   .in("order_id",ids);
+
+  if(itemError){
+   message.textContent="Pesanan ditemukan, tetapi rincian menu gagal dimuat: "+itemError.message;
+   return;
+  }
+  items=itemData||[];
+ }
+
+ const grouped={};
+ items.forEach(item=>{
+  if(!grouped[item.order_id])grouped[item.order_id]=[];
+  grouped[item.order_id].push(item);
+ });
+
+ const countStatus={
+  BARU:0,
+  DIPROSES:0,
+  SELESAI:0,
+  DIBATALKAN:0
+ };
+
+ let revenue=0;
+
+ list.forEach(order=>{
+  const status=String(order.status||"").toUpperCase();
+  if(Object.prototype.hasOwnProperty.call(countStatus,status)){
+   countStatus[status]++;
+  }
+  if(status==="SELESAI"){
+   revenue+=Number(order.total)||0;
+  }
+ });
+
+ document.getElementById("revenue").textContent=rupiah(revenue);
+ document.getElementById("totalOrders").textContent=list.length;
+ document.getElementById("completedOrders").textContent=countStatus.SELESAI;
+ document.getElementById("processingOrders").textContent=countStatus.DIPROSES;
+ document.getElementById("newOrders").textContent=countStatus.BARU;
+ document.getElementById("cancelledOrders").textContent=countStatus.DIBATALKAN;
+
+ if(!list.length){
+  tbody.innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan pada periode ini.</td></tr>';
+  message.textContent="Laporan berhasil dimuat. Tidak ada pesanan pada periode tersebut.";
+  return;
+ }
+
+ tbody.innerHTML=list.map((order,index)=>{
+  const status=String(order.status||"").toUpperCase();
+  const orderItems=grouped[order.id]||[];
+
+  const itemHTML=orderItems.length
+   ? orderItems.map(item=>
+      `${escapeHTML(item.product_name)} × ${Number(item.quantity)||0} (${rupiah(item.subtotal)})`
+     ).join("<br>")
+   : "Tidak ada rincian menu";
+
+  return `
+   <tr>
+    <td>${index+1}</td>
+    <td><strong>${shortNumber(order.id)}</strong></td>
+    <td>${formatDate(order.created_at)}</td>
+    <td>
+     <strong>${escapeHTML(order.customer_name)}</strong><br>
+     ${escapeHTML(order.customer_phone)}
+    </td>
+    <td class="items">${itemHTML}</td>
+    <td><span class="status ${escapeHTML(status)}">${escapeHTML(status||"-")}</span></td>
+    <td class="total-line">${rupiah(order.total)}</td>
+   </tr>
+  `;
+ }).join("");
+
+ message.textContent=`Laporan berhasil dimuat: ${list.length} pesanan. Omzet hanya menghitung pesanan SELESAI.`;
+}
+
+async function logout(){
+ await db.auth.signOut();
+ window.location.href="admin.html";
+}
+
+checkAdmin();
+</script>
+</body>
+</html>

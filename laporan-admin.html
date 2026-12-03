@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Laporan Penjualan - BAHBUZ FOOD & DRINK</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
@@ -43,16 +44,41 @@ th{background:#edf5ec;color:#176b3a}
 .total-line{font-weight:bold;color:#176b3a}
 .empty{text-align:center;padding:25px;color:#777}
 .rank{font-weight:bold;color:#176b3a}
+
+/* GRAFIK PENJUALAN */
+.chart-box{background:white;border-radius:14px;padding:20px;box-shadow:0 3px 15px #0000000c;margin-bottom:20px}
+.chart-box h3{margin:0 0 6px}
+.chart-subtitle{font-size:13px;color:#777;margin:0 0 20px}
+.chart-summary{font-size:13px;color:#176b3a;font-weight:bold;margin-bottom:15px}
+.chart-scroll{overflow-x:auto;padding-bottom:12px}
+.chart-area{height:225px;display:flex;align-items:flex-end;gap:12px;min-width:100%;padding:0 5px;border-bottom:1px solid #ddd}
+.chart-item{height:100%;min-width:48px;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:7px}
+.chart-value{font-size:10px;color:#176b3a;font-weight:bold;white-space:nowrap}
+.chart-bar{width:65%;min-height:3px;background:linear-gradient(180deg,#65bd75,#176b3a);border-radius:7px 7px 0 0;transition:height .3s}
+.chart-label{font-size:10px;color:#666;white-space:nowrap}
+.chart-empty{text-align:center;padding:45px 10px;color:#888;font-size:13px}
+.chart-legend{font-size:12px;color:#777;margin-top:12px}
+@media(max-width:600px){
+ header{padding:16px}
+ main{margin:15px auto}
+ .chart-box,.panel,.table-box{padding:15px}
+ .chart-area{gap:9px}
+ .chart-item{min-width:43px}
+ .chart-value{font-size:9px}
+}
 @media print{
  header .back,.filters button{display:none!important}
  body{background:white}
  main{max-width:none;margin:10px;padding:0}
- .panel,.stat,.table-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+ .panel,.stat,.table-box,.chart-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
  .table-box{break-inside:auto}
  tr{break-inside:avoid}
+ .chart-scroll{overflow:visible}
+ .chart-area{min-width:0!important}
 }
 </style>
 </head>
+
 <body>
 
 <header>
@@ -64,6 +90,7 @@ th{background:#edf5ec;color:#176b3a}
 </header>
 
 <main>
+
  <section class="panel">
   <h3>Filter Periode Laporan</h3>
   <div class="filters">
@@ -108,6 +135,33 @@ th{background:#edf5ec;color:#176b3a}
   </div>
  </section>
 
+ <!-- GRAFIK HARIAN -->
+ <section class="chart-box">
+  <h3>📊 Grafik Omzet Harian</h3>
+  <p class="chart-subtitle">Perkembangan omzet setiap hari berdasarkan pesanan selesai.</p>
+  <div id="dailySummary" class="chart-summary">Total omzet harian: Rp0</div>
+  <div class="chart-scroll">
+   <div id="dailyChart" class="chart-area">
+    <div class="chart-empty">Belum ada data grafik.</div>
+   </div>
+  </div>
+  <div class="chart-legend">🟩 Omzet penjualan per hari</div>
+ </section>
+
+ <!-- GRAFIK BULANAN -->
+ <section class="chart-box">
+  <h3>📈 Grafik Omzet Bulanan</h3>
+  <p class="chart-subtitle">Perbandingan omzet antarbulan dalam periode laporan.</p>
+  <div id="monthlySummary" class="chart-summary">Total omzet bulanan: Rp0</div>
+  <div class="chart-scroll">
+   <div id="monthlyChart" class="chart-area">
+    <div class="chart-empty">Belum ada data grafik.</div>
+   </div>
+  </div>
+  <div class="chart-legend">🟩 Omzet penjualan per bulan</div>
+ </section>
+
+ <!-- PRODUK TERLARIS -->
  <section class="table-box">
   <h3>🏆 Produk Paling Laris</h3>
   <p style="font-size:13px;color:#777">
@@ -130,6 +184,7 @@ th{background:#edf5ec;color:#176b3a}
   </div>
  </section>
 
+ <!-- RINCIAN PENJUALAN -->
  <section class="table-box">
   <h3>Rincian Penjualan</h3>
   <div class="table-wrap">
@@ -151,6 +206,7 @@ th{background:#edf5ec;color:#176b3a}
    </table>
   </div>
  </section>
+
 </main>
 
 <script>
@@ -162,7 +218,9 @@ let isAdmin = false;
 
 function rupiah(value){
  return new Intl.NumberFormat("id-ID",{
-  style:"currency",currency:"IDR",maximumFractionDigits:0
+  style:"currency",
+  currency:"IDR",
+  maximumFractionDigits:0
  }).format(Number(value)||0);
 }
 
@@ -191,10 +249,102 @@ function localDate(date){
 
 function formatDate(value){
  return new Date(value).toLocaleString("id-ID",{
-  dateStyle:"medium",timeStyle:"short"
+  dateStyle:"medium",
+  timeStyle:"short"
  });
 }
 
+/* MEMBUAT GRAFIK BATANG */
+function renderChart(data,targetId){
+ const target=document.getElementById(targetId);
+
+ if(!data.length){
+  target.innerHTML='<div class="chart-empty">Belum ada pesanan selesai pada periode ini.</div>';
+  target.style.minWidth="100%";
+  return;
+ }
+
+ const max=Math.max(...data.map(x=>x.amount),1);
+
+ const width=Math.max(100,data.length*65);
+ target.style.minWidth=width+"px";
+
+ target.innerHTML=data.map(item=>{
+  const percent=(item.amount/max)*100;
+
+  return `
+   <div class="chart-item">
+    <div class="chart-value">${rupiah(item.amount)}</div>
+    <div class="chart-bar"
+      style="height:${percent}%;"
+      title="${escapeHTML(item.label)}: ${rupiah(item.amount)}">
+    </div>
+    <div class="chart-label">${escapeHTML(item.label)}</div>
+   </div>
+  `;
+ }).join("");
+}
+
+/* GRAFIK HARIAN */
+function renderDailyChart(orders){
+ const daily={};
+
+ orders.forEach(order=>{
+  if(String(order.status).toUpperCase()!=="SELESAI")return;
+
+  const date=localDate(new Date(order.created_at));
+
+  daily[date]=(daily[date]||0)+(Number(order.total)||0);
+ });
+
+ const data=Object.keys(daily).sort().map(date=>({
+  label:date.slice(8,10)+"/"+date.slice(5,7),
+  amount:daily[date]
+ }));
+
+ const total=data.reduce((sum,item)=>sum+item.amount,0);
+
+ document.getElementById("dailySummary").textContent=
+  "Total omzet harian: "+rupiah(total);
+
+ renderChart(data,"dailyChart");
+}
+
+/* GRAFIK BULANAN */
+function renderMonthlyChart(orders){
+ const monthly={};
+
+ orders.forEach(order=>{
+  if(String(order.status).toUpperCase()!=="SELESAI")return;
+
+  const date=new Date(order.created_at);
+  const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+
+  monthly[key]=(monthly[key]||0)+(Number(order.total)||0);
+ });
+
+ const data=Object.keys(monthly).sort().map(key=>{
+  const parts=key.split("-");
+  const date=new Date(Number(parts[0]),Number(parts[1])-1,1);
+
+  return {
+   label:date.toLocaleDateString("id-ID",{
+    month:"short",
+    year:"numeric"
+   }),
+   amount:monthly[key]
+  };
+ });
+
+ const total=data.reduce((sum,item)=>sum+item.amount,0);
+
+ document.getElementById("monthlySummary").textContent=
+  "Total omzet bulanan: "+rupiah(total);
+
+ renderChart(data,"monthlyChart");
+}
+
+/* CEK LOGIN ADMIN */
 async function checkAdmin(){
  const message=document.getElementById("message");
 
@@ -220,12 +370,14 @@ async function checkAdmin(){
  message.textContent="Login sebagai "+user.email;
 
  const today=localDate(new Date());
+
  document.getElementById("startDate").value=today;
  document.getElementById("endDate").value=today;
 
  await loadReport();
 }
 
+/* MEMUAT LAPORAN */
 async function loadReport(){
  if(!isAdmin)return;
 
@@ -246,6 +398,7 @@ async function loadReport(){
  }
 
  message.textContent="Sedang mengambil data laporan...";
+
  tbody.innerHTML='<tr><td colspan="7" class="empty">Memuat data...</td></tr>';
  productBody.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
 
@@ -281,10 +434,12 @@ async function loadReport(){
    message.textContent="Pesanan ditemukan, tetapi rincian menu gagal dimuat: "+itemError.message;
    return;
   }
+
   items=itemData||[];
  }
 
  const grouped={};
+
  items.forEach(item=>{
   if(!grouped[item.order_id])grouped[item.order_id]=[];
   grouped[item.order_id].push(item);
@@ -314,6 +469,7 @@ async function loadReport(){
 
    orderItems.forEach(item=>{
     const name=String(item.product_name||"Produk tanpa nama");
+
     if(!productSummary[name]){
      productSummary[name]={
       name:name,
@@ -323,6 +479,7 @@ async function loadReport(){
     }
 
     productSummary[name].quantity+=Number(item.quantity)||0;
+
     productSummary[name].revenue+=Number(item.subtotal)||(
      (Number(item.price)||0)*(Number(item.quantity)||0)
     );
@@ -330,6 +487,7 @@ async function loadReport(){
   }
  });
 
+ /* UPDATE KARTU RINGKASAN */
  document.getElementById("revenue").textContent=rupiah(revenue);
  document.getElementById("totalOrders").textContent=list.length;
  document.getElementById("completedOrders").textContent=countStatus.SELESAI;
@@ -337,6 +495,11 @@ async function loadReport(){
  document.getElementById("newOrders").textContent=countStatus.BARU;
  document.getElementById("cancelledOrders").textContent=countStatus.DIBATALKAN;
 
+ /* UPDATE GRAFIK */
+ renderDailyChart(list);
+ renderMonthlyChart(list);
+
+ /* PRODUK PALING LARIS */
  const popularProducts=Object.values(productSummary).sort((a,b)=>{
   return b.quantity-a.quantity || b.revenue-a.revenue;
  });
@@ -354,6 +517,7 @@ async function loadReport(){
   `).join("");
  }
 
+ /* RINCIAN PESANAN */
  if(!list.length){
   tbody.innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan pada periode ini.</td></tr>';
   message.textContent="Laporan berhasil dimuat. Tidak ada pesanan pada periode tersebut.";
@@ -386,9 +550,11 @@ async function loadReport(){
   `;
  }).join("");
 
- message.textContent=`Laporan berhasil dimuat: ${list.length} pesanan. Omzet dan produk terlaris hanya menghitung pesanan SELESAI.`;
+ message.textContent=
+  `Laporan berhasil dimuat: ${list.length} pesanan. Omzet dan grafik hanya menghitung pesanan SELESAI.`;
 }
 
+/* LOGOUT */
 async function logout(){
  await db.auth.signOut();
  window.location.href="admin.html";
@@ -396,5 +562,6 @@ async function logout(){
 
 checkAdmin();
 </script>
+
 </body>
 </html>

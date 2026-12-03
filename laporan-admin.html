@@ -1,608 +1,668 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin - Tabungan Umroh Dalwa</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    body { font-family: Arial, sans-serif; background:#f3f6f9; margin:0; padding:20px; color:#222; }
-    .container { max-width:800px; margin:25px auto; background:#fff; padding:25px; border-radius:12px; box-shadow:0 3px 15px #0001; }
-    h2,h3 { color:#075b43; }
-    input,button { width:100%; box-sizing:border-box; padding:12px; margin:8px 0; border-radius:7px; border:1px solid #ccc; font-size:15px; }
-    button { background:#087451; color:#fff; border:0; cursor:pointer; font-weight:bold; }
-    button:hover { background:#065d41; }
-    button:disabled { background:#999; cursor:not-allowed; }
-    .hidden { display:none !important; }
-    .info { background:#eef7f2; padding:14px; border-radius:8px; margin:12px 0; }
-    .warning { background:#fff4df; padding:14px; border-radius:8px; margin:12px 0; white-space:pre-wrap; line-height:1.6; }
-    .result { background:#f5f7f8; padding:14px; border-radius:8px; margin:12px 0; white-space:pre-wrap; line-height:1.7; overflow-wrap:anywhere; }
-    #pesan { margin-top:15px; font-weight:bold; white-space:pre-wrap; line-height:1.6; }
-    .catatan { color:#555; font-size:13px; line-height:1.6; }
-    .confirm { display:flex; align-items:flex-start; gap:10px; background:#f5f7f8; padding:12px; border-radius:8px; margin:12px 0; }
-    .confirm input { width:20px; min-width:20px; height:20px; margin:2px 0 0; }
-    .confirm label { font-size:14px; line-height:1.5; }
-    .secondary { background:#66727a; }
-    .secondary:hover { background:#4e585f; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Penjualan - BAHBUZ FOOD & DRINK</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
+header{background:#176b3a;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header h2{margin:0}
+header p{margin:6px 0 0;color:#e8f5bd;font-size:13px}
+button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer}
+.back{background:#e8bd36;color:#203b2b}
+main{max-width:1150px;margin:25px auto;padding:0 16px}
+.panel,.stat,.table-box{background:white;border-radius:14px;padding:20px;box-shadow:0 3px 15px #0000000c}
+.panel{margin-bottom:18px}
+.filters{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.field{display:flex;flex-direction:column;gap:6px}
+label{font-size:13px;font-weight:bold}
+input{padding:11px;border:1px solid #ccc;border-radius:8px;font-size:14px}
+.primary{background:#176b3a;color:white}
+.print{background:#e8bd36;color:#203b2b}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:16px}
+.stat small{color:#777}
+.stat h2{font-size:25px;margin:12px 0 0;color:#176b3a;overflow-wrap:anywhere}
+.stat.revenue{background:#176b3a;color:white}
+.stat.revenue small,.stat.revenue h2{color:white}
+.table-box{margin-bottom:20px;overflow:hidden}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #eee;font-size:13px;vertical-align:top}
+th{background:#edf5ec;color:#176b3a}
+.status{display:inline-block;padding:5px 8px;border-radius:20px;background:#eee;font-size:11px;font-weight:bold}
+.status.SELESAI{background:#d8f4df;color:#176b3a}
+.status.DIBATALKAN{background:#ffe0e0;color:#a32323}
+.status.DIPROSES{background:#fff0c7;color:#805900}
+.status.BARU{background:#e2edff;color:#24518c}
+.items{line-height:1.6;min-width:170px}
+#message{margin:14px 0;color:#176b3a;font-size:14px}
+.total-line{font-weight:bold;color:#176b3a}
+.empty{text-align:center;padding:25px;color:#777}
+.rank{font-weight:bold;color:#176b3a}
+
+/* GRAFIK BERDAMPINGAN DAN LEBIH RINGKAS */
+.charts-grid{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin-bottom:16px;
+ align-items:stretch;
+}
+
+.chart-box{
+ background:white;
+ border-radius:12px;
+ padding:12px;
+ box-shadow:0 3px 12px #0000000c;
+ margin:0;
+ min-width:0;
+ overflow:hidden;
+}
+
+.chart-box h3{
+ margin:0 0 5px;
+ font-size:15px;
+}
+
+.chart-subtitle{
+ font-size:11px;
+ color:#777;
+ margin:0 0 8px;
+}
+
+.chart-summary{
+ font-size:11px;
+ color:#176b3a;
+ font-weight:bold;
+ margin-bottom:8px;
+}
+
+.chart-scroll{
+ width:100%;
+ overflow-x:auto;
+ padding-bottom:5px;
+}
+
+.chart-area{
+ height:110px;
+ display:flex;
+ align-items:flex-end;
+ gap:5px;
+ min-width:100%;
+ padding:0 3px;
+ border-bottom:1px solid #ddd;
+}
+
+.chart-item{
+ height:100%;
+ min-width:28px;
+ flex:1;
+ display:flex;
+ flex-direction:column;
+ justify-content:flex-end;
+ align-items:center;
+ gap:4px;
+}
+
+.chart-value{
+ font-size:8px;
+ color:#176b3a;
+ font-weight:bold;
+ white-space:nowrap;
+}
+
+.chart-bar{
+ width:60%;
+ min-height:3px;
+ background:linear-gradient(180deg,#65bd75,#176b3a);
+ border-radius:5px 5px 0 0;
+ transition:height .3s;
+}
+
+.chart-label{
+ font-size:8px;
+ color:#666;
+ white-space:nowrap;
+}
+
+.chart-empty{
+ text-align:center;
+ padding:35px 5px;
+ color:#888;
+ font-size:11px;
+}
+
+.chart-legend{
+ font-size:10px;
+ color:#777;
+ margin-top:8px;
+}
+
+@media(max-width:600px){
+ header{padding:16px}
+ main{margin:15px auto}
+ .panel,.table-box{padding:15px}
+ .charts-grid{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:7px;
+ }
+ .chart-box{padding:8px}
+ .chart-box h3{font-size:12px}
+ .chart-subtitle{font-size:9px}
+ .chart-summary{font-size:9px}
+ .chart-area{height:95px;gap:3px}
+ .chart-item{min-width:25px}
+ .chart-value,.chart-label{font-size:7px}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .stat{padding:12px}
+ .stat h2{font-size:19px}
+}
+
+@media print{
+ header .back,.filters button{display:none!important}
+ body{background:white}
+ main{max-width:none;margin:10px;padding:0}
+ .panel,.stat,.table-box,.chart-box{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+ .table-box{break-inside:auto}
+ tr{break-inside:avoid}
+ .chart-scroll{overflow:visible}
+ .chart-area{min-width:0!important}
+}
+</style>
 </head>
+
 <body>
-<div class="container">
-  <h2>Admin Tabungan Umroh Dalwa</h2>
 
-  <div id="loginBox">
-    <p>Silakan login menggunakan akun admin.</p>
-    <input type="email" id="email" placeholder="Email admin" autocomplete="username">
-    <input type="password" id="password" placeholder="Password admin" autocomplete="current-password">
-    <button id="tombolLogin" onclick="loginAdmin()">Login Admin</button>
+<header>
+ <div>
+  <h2>BAHBUZ FOOD & DRINK</h2>
+  <p>LAPORAN PENJUALAN</p>
+ </div>
+ <button class="back" onclick="location.href='dashboard-admin.html'">KEMBALI</button>
+</header>
+
+<main>
+
+ <section class="panel">
+  <h3>Filter Periode Laporan</h3>
+  <div class="filters">
+   <div class="field">
+    <label for="startDate">Tanggal Awal</label>
+    <input type="date" id="startDate">
+   </div>
+   <div class="field">
+    <label for="endDate">Tanggal Akhir</label>
+    <input type="date" id="endDate">
+   </div>
+   <button class="primary" onclick="loadReport()">TAMPILKAN</button>
+   <button class="print" onclick="window.print()">CETAK / PDF</button>
   </div>
+  <div id="message">Memeriksa akun admin...</div>
+ </section>
 
-  <div id="panelAdmin" class="hidden">
-    <div class="info">
-      <b>Selamat datang, Admin.</b>
-      <p>Unggah file Excel Tabungan Umroh Manual. Periksa hasilnya terlebih dahulu sebelum menyimpan ke database.</p>
-    </div>
-
-    <h3>Upload File Excel</h3>
-    <input type="file" id="fileExcel" accept=".xlsx,.xls">
-    <button id="tombolPeriksa" onclick="periksaExcel()">Periksa dan Tampilkan Pratinjau</button>
-
-    <div id="hasil" class="hidden">
-      <h3>Hasil Pemeriksaan Excel</h3>
-      <div class="result" id="ringkasan"></div>
-      <div class="warning" id="peringatan"></div>
-      <p class="catatan">Pemeriksaan ini hanya membaca Excel. Database belum diubah sampai tombol impor ditekan dan dikonfirmasi.</p>
-
-      <div id="bagianImpor" class="hidden">
-        <div class="confirm">
-          <input type="checkbox" id="konfirmasiImport" onchange="ubahKonfirmasi()">
-          <label for="konfirmasiImport">Saya sudah memeriksa ringkasan dan setuju mengimpor data rekening serta transaksi yang ditampilkan.</label>
-        </div>
-        <button id="tombolImpor" onclick="imporKeDatabase()" disabled>Impor Data ke Database</button>
-        <div id="progresImpor" class="result hidden"></div>
-      </div>
-    </div>
-
-    <button class="secondary" onclick="logoutAdmin()">Keluar Admin</button>
+ <section class="stats">
+  <div class="stat revenue">
+   <small>OMZET PESANAN SELESAI</small>
+   <h2 id="revenue">Rp0</h2>
   </div>
+  <div class="stat">
+   <small>Total Pesanan</small>
+   <h2 id="totalOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Selesai</small>
+   <h2 id="completedOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Diproses</small>
+   <h2 id="processingOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Baru</small>
+   <h2 id="newOrders">0</h2>
+  </div>
+  <div class="stat">
+   <small>Pesanan Dibatalkan</small>
+   <h2 id="cancelledOrders">0</h2>
+  </div>
+ </section>
 
-  <div id="pesan"></div>
-</div>
+ <!-- GRAFIK HARIAN DAN BULANAN BERDAMPINGAN -->
+ <section class="charts-grid">
+
+  <section class="chart-box">
+   <h3>📊 Grafik Omzet Harian</h3>
+   <p class="chart-subtitle">Perkembangan omzet setiap hari berdasarkan pesanan selesai.</p>
+   <div id="dailySummary" class="chart-summary">Total omzet harian: Rp0</div>
+   <div class="chart-scroll">
+    <div id="dailyChart" class="chart-area">
+     <div class="chart-empty">Belum ada data grafik.</div>
+    </div>
+   </div>
+   <div class="chart-legend">🟩 Omzet penjualan per hari</div>
+  </section>
+
+  <section class="chart-box">
+   <h3>📈 Grafik Omzet Bulanan</h3>
+   <p class="chart-subtitle">Perbandingan omzet antarbulan dalam periode laporan.</p>
+   <div id="monthlySummary" class="chart-summary">Total omzet bulanan: Rp0</div>
+   <div class="chart-scroll">
+    <div id="monthlyChart" class="chart-area">
+     <div class="chart-empty">Belum ada data grafik.</div>
+    </div>
+   </div>
+   <div class="chart-legend">🟩 Omzet penjualan per bulan</div>
+  </section>
+
+ </section>
+
+ <!-- PRODUK TERLARIS -->
+ <section class="table-box">
+  <h3>🏆 Produk Paling Laris</h3>
+  <p style="font-size:13px;color:#777">
+   Diurutkan berdasarkan jumlah terjual. Hanya pesanan SELESAI yang dihitung.
+  </p>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Peringkat</th>
+      <th>Nama Produk</th>
+      <th>Jumlah Terjual</th>
+      <th>Total Omzet</th>
+     </tr>
+    </thead>
+    <tbody id="productRows">
+     <tr><td colspan="4" class="empty">Belum ada data.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </section>
+
+ <!-- RINCIAN PENJUALAN -->
+ <section class="table-box">
+  <h3>Rincian Penjualan</h3>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>No.</th>
+      <th>Nomor Pesanan</th>
+      <th>Tanggal</th>
+      <th>Pelanggan</th>
+      <th>Rincian Menu</th>
+      <th>Status</th>
+      <th>Total</th>
+     </tr>
+    </thead>
+    <tbody id="reportRows">
+     <tr><td colspan="7" class="empty">Belum ada data.</td></tr>
+    </tbody>
+   </table>
+  </div>
+ </section>
+
+</main>
 
 <script>
-  // Koneksi menggunakan publishable key. Service role key tidak boleh ditempatkan di halaman ini.
-  const SUPABASE_URL = "https://hoiedieqgldaejjwanxp.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_XDpePDZc991CGCGNWQPOmQ_bpYfXuC8";
-  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
+const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
-  let dataSiapImpor = null;
-  let imporSelesai = false;
+let isAdmin = false;
 
-  function tampilPesan(teks, warna = "black") {
-    const el = document.getElementById("pesan");
-    el.textContent = teks;
-    el.style.color = warna;
+function rupiah(value){
+ return new Intl.NumberFormat("id-ID",{
+  style:"currency",
+  currency:"IDR",
+  maximumFractionDigits:0
+ }).format(Number(value)||0);
+}
+
+function escapeHTML(value){
+ return String(value ?? "").replace(/[&<>"']/g,function(c){
+  return {
+   "&":"&amp;",
+   "<":"&lt;",
+   ">":"&gt;",
+   '"':"&quot;",
+   "'":"&#39;"
+  }[c];
+ });
+}
+
+function shortNumber(id){
+ return "BHZ-"+String(id).replace(/-/g,"").slice(0,8).toUpperCase();
+}
+
+function localDate(date){
+ const y=date.getFullYear();
+ const m=String(date.getMonth()+1).padStart(2,"0");
+ const d=String(date.getDate()).padStart(2,"0");
+ return `${y}-${m}-${d}`;
+}
+
+function formatDate(value){
+ return new Date(value).toLocaleString("id-ID",{
+  dateStyle:"medium",
+  timeStyle:"short"
+ });
+}
+
+/* MEMBUAT GRAFIK BATANG */
+function renderChart(data,targetId){
+ const target=document.getElementById(targetId);
+
+ if(!data.length){
+  target.innerHTML='<div class="chart-empty">Belum ada pesanan selesai pada periode ini.</div>';
+  target.style.minWidth="100%";
+  return;
+ }
+
+ const max=Math.max(...data.map(x=>x.amount),1);
+
+ // Lebar grafik lebih hemat tempat.
+ const width=Math.max(100,data.length*38);
+ target.style.minWidth=width+"px";
+
+ target.innerHTML=data.map(item=>{
+  const percent=(item.amount/max)*100;
+
+  return `
+   <div class="chart-item">
+    <div class="chart-value">${rupiah(item.amount)}</div>
+    <div class="chart-bar"
+      style="height:${percent}%;"
+      title="${escapeHTML(item.label)}: ${rupiah(item.amount)}">
+    </div>
+    <div class="chart-label">${escapeHTML(item.label)}</div>
+   </div>
+  `;
+ }).join("");
+}
+
+/* GRAFIK HARIAN */
+function renderDailyChart(orders){
+ const daily={};
+
+ orders.forEach(order=>{
+  if(String(order.status).toUpperCase()!=="SELESAI")return;
+
+  const date=localDate(new Date(order.created_at));
+
+  daily[date]=(daily[date]||0)+(Number(order.total)||0);
+ });
+
+ const data=Object.keys(daily).sort().map(date=>({
+  label:date.slice(8,10)+"/"+date.slice(5,7),
+  amount:daily[date]
+ }));
+
+ const total=data.reduce((sum,item)=>sum+item.amount,0);
+
+ document.getElementById("dailySummary").textContent=
+  "Total omzet harian: "+rupiah(total);
+
+ renderChart(data,"dailyChart");
+}
+
+/* GRAFIK BULANAN */
+function renderMonthlyChart(orders){
+ const monthly={};
+
+ orders.forEach(order=>{
+  if(String(order.status).toUpperCase()!=="SELESAI")return;
+
+  const date=new Date(order.created_at);
+  const key=date.getFullYear()+"-"+String(date.getMonth()+1).padStart(2,"0");
+
+  monthly[key]=(monthly[key]||0)+(Number(order.total)||0);
+ });
+
+ const data=Object.keys(monthly).sort().map(key=>{
+  const parts=key.split("-");
+  const date=new Date(Number(parts[0]),Number(parts[1])-1,1);
+
+  return {
+   label:date.toLocaleDateString("id-ID",{
+    month:"short",
+    year:"numeric"
+   }),
+   amount:monthly[key]
+  };
+ });
+
+ const total=data.reduce((sum,item)=>sum+item.amount,0);
+
+ document.getElementById("monthlySummary").textContent=
+  "Total omzet bulanan: "+rupiah(total);
+
+ renderChart(data,"monthlyChart");
+}
+
+/* CEK LOGIN ADMIN */
+async function checkAdmin(){
+ const message=document.getElementById("message");
+
+ const {data:{user},error}=await db.auth.getUser();
+
+ if(error || !user){
+  window.location.href="admin.html";
+  return;
+ }
+
+ const {data:admin,error:adminError}=await db
+  .from("admin_users")
+  .select("user_id")
+  .eq("user_id",user.id)
+  .maybeSingle();
+
+ if(adminError || !admin){
+  message.textContent="Akses admin tidak ditemukan.";
+  return;
+ }
+
+ isAdmin=true;
+ message.textContent="Login sebagai "+user.email;
+
+ const today=localDate(new Date());
+
+ document.getElementById("startDate").value=today;
+ document.getElementById("endDate").value=today;
+
+ await loadReport();
+}
+
+/* MEMUAT LAPORAN */
+async function loadReport(){
+ if(!isAdmin)return;
+
+ const start=document.getElementById("startDate").value;
+ const end=document.getElementById("endDate").value;
+ const message=document.getElementById("message");
+ const tbody=document.getElementById("reportRows");
+ const productBody=document.getElementById("productRows");
+
+ if(!start || !end){
+  message.textContent="Silakan pilih tanggal awal dan akhir.";
+  return;
+ }
+
+ if(start>end){
+  message.textContent="Tanggal awal tidak boleh melewati tanggal akhir.";
+  return;
+ }
+
+ message.textContent="Sedang mengambil data laporan...";
+
+ tbody.innerHTML='<tr><td colspan="7" class="empty">Memuat data...</td></tr>';
+ productBody.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
+
+ const startTime=new Date(start+"T00:00:00");
+ const endTime=new Date(end+"T00:00:00");
+ endTime.setDate(endTime.getDate()+1);
+
+ const {data:orders,error}=await db
+  .from("orders")
+  .select("id,customer_name,customer_phone,delivery_method,delivery_address,notes,total,status,created_at")
+  .gte("created_at",startTime.toISOString())
+  .lt("created_at",endTime.toISOString())
+  .order("created_at",{ascending:false});
+
+ if(error){
+  message.textContent="Gagal mengambil pesanan: "+error.message;
+  tbody.innerHTML='<tr><td colspan="7" class="empty">Data gagal dimuat.</td></tr>';
+  productBody.innerHTML='<tr><td colspan="4" class="empty">Data gagal dimuat.</td></tr>';
+  return;
+ }
+
+ const list=orders||[];
+ const ids=list.map(o=>o.id);
+ let items=[];
+
+ if(ids.length){
+  const {data:itemData,error:itemError}=await db
+   .from("order_items")
+   .select("order_id,product_name,price,quantity,subtotal")
+   .in("order_id",ids);
+
+  if(itemError){
+   message.textContent="Pesanan ditemukan, tetapi rincian menu gagal dimuat: "+itemError.message;
+   return;
   }
 
-  function tampilPanelAdmin() {
-    document.getElementById("loginBox").classList.add("hidden");
-    document.getElementById("panelAdmin").classList.remove("hidden");
+  items=itemData||[];
+ }
+
+ const grouped={};
+
+ items.forEach(item=>{
+  if(!grouped[item.order_id])grouped[item.order_id]=[];
+  grouped[item.order_id].push(item);
+ });
+
+ const countStatus={
+  BARU:0,
+  DIPROSES:0,
+  SELESAI:0,
+  DIBATALKAN:0
+ };
+
+ let revenue=0;
+ const productSummary={};
+
+ list.forEach(order=>{
+  const status=String(order.status||"").toUpperCase();
+
+  if(Object.prototype.hasOwnProperty.call(countStatus,status)){
+   countStatus[status]++;
   }
 
-  async function verifikasiAdmin() {
-    const { data, error } = await client.functions.invoke("Cek-Admin");
-    if (error) throw new Error("Pemeriksaan admin gagal: " + error.message);
-    if (!data || data.success === false) {
-      throw new Error(data?.message || "Akun bukan admin.");
-    }
-    return true;
-  }
+  if(status==="SELESAI"){
+   revenue+=Number(order.total)||0;
 
-  async function loginAdmin() {
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-    const tombol = document.getElementById("tombolLogin");
+   const orderItems=grouped[order.id]||[];
 
-    if (!email || !password) {
-      tampilPesan("Email dan password harus diisi.", "red");
-      return;
-    }
+   orderItems.forEach(item=>{
+    const name=String(item.product_name||"Produk tanpa nama");
 
-    tombol.disabled = true;
-    tampilPesan("Memeriksa akun admin...");
-
-    try {
-      const { error: loginError } = await client.auth.signInWithPassword({ email, password });
-      if (loginError) throw new Error(loginError.message);
-      await verifikasiAdmin();
-      tampilPanelAdmin();
-      tampilPesan("Login admin berhasil.", "green");
-    } catch (error) {
-      await client.auth.signOut();
-      tampilPesan("Login gagal: " + error.message, "red");
-    } finally {
-      tombol.disabled = false;
-    }
-  }
-
-  async function logoutAdmin() {
-    await client.auth.signOut();
-    dataSiapImpor = null;
-    imporSelesai = false;
-    document.getElementById("panelAdmin").classList.add("hidden");
-    document.getElementById("loginBox").classList.remove("hidden");
-    document.getElementById("hasil").classList.add("hidden");
-    document.getElementById("bagianImpor").classList.add("hidden");
-    document.getElementById("fileExcel").value = "";
-    tampilPesan("Admin sudah keluar.");
-  }
-
-  function teks(nilai) {
-    return String(nilai ?? "").trim();
-  }
-
-  function angka(nilai) {
-    if (typeof nilai === "number") return Number.isFinite(nilai) ? nilai : 0;
-    if (nilai === null || nilai === undefined || nilai === "") return 0;
-    let s = String(nilai).trim().replace(/\s/g, "").replace(/Rp/gi, "");
-    s = s.replace(/[^\d,.-]/g, "");
-    if (!s) return 0;
-    const lastComma = s.lastIndexOf(",");
-    const lastDot = s.lastIndexOf(".");
-    if (lastComma >= 0 && lastDot >= 0) {
-      if (lastComma > lastDot) s = s.replace(/\./g, "").replace(",", ".");
-      else s = s.replace(/,/g, "");
-    } else if (lastComma >= 0) {
-      s = s.replace(",", ".");
-    }
-    const n = Number(s);
-    return Number.isFinite(n) ? n : 0;
-  }
-
-  function angkaOpsional(nilai) {
-    if (nilai === null || nilai === undefined || nilai === "") return null;
-    return angka(nilai);
-  }
-
-  function formatRupiah(nilai) {
-    return "Rp " + Math.round(nilai || 0).toLocaleString("id-ID");
-  }
-
-  function tanggalTahun(iso) {
-    if (!iso) return null;
-    const m = iso.match(/^(\d{4})-/);
-    return m ? Number(m[1]) : null;
-  }
-
-  function serialExcelKeISO(serial) {
-    const d = XLSX.SSF.parse_date_code(serial);
-    if (!d || !d.y || !d.m || !d.d) return null;
-    return String(d.y).padStart(4, "0") + "-" +
-      String(d.m).padStart(2, "0") + "-" +
-      String(d.d).padStart(2, "0");
-  }
-
-  function tanggalISO(nilai) {
-    if (nilai instanceof Date && !Number.isNaN(nilai.getTime())) {
-      return String(nilai.getFullYear()).padStart(4, "0") + "-" +
-        String(nilai.getMonth() + 1).padStart(2, "0") + "-" +
-        String(nilai.getDate()).padStart(2, "0");
-    }
-    if (typeof nilai === "number") return serialExcelKeISO(nilai);
-
-    const s = teks(nilai);
-    if (!s) return null;
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
-
-    const dmy = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
-    if (dmy) {
-      const day = Number(dmy[1]);
-      const month = Number(dmy[2]);
-      const year = Number(dmy[3]);
-      if (day >= 1 && day <= 31 && month >= 1 && month <= 12) {
-        return String(year).padStart(4, "0") + "-" +
-          String(month).padStart(2, "0") + "-" +
-          String(day).padStart(2, "0");
-      }
-    }
-
-    if (/^\d+(\.\d+)?$/.test(s)) return serialExcelKeISO(Number(s));
-    return null;
-  }
-
-  function barisKosong(row) {
-    return !row || row.every(v => v === null || v === undefined || String(v).trim() === "");
-  }
-
-  function ubahKonfirmasi() {
-    const checked = document.getElementById("konfirmasiImport").checked;
-    document.getElementById("tombolImpor").disabled = !checked || !dataSiapImpor || imporSelesai;
-  }
-
-  async function periksaExcel() {
-    const file = document.getElementById("fileExcel").files[0];
-    const tombol = document.getElementById("tombolPeriksa");
-
-    if (!file) {
-      tampilPesan("Silakan pilih file Excel terlebih dahulu.", "red");
-      return;
-    }
-
-    dataSiapImpor = null;
-    imporSelesai = false;
-    document.getElementById("hasil").classList.add("hidden");
-    document.getElementById("bagianImpor").classList.add("hidden");
-    document.getElementById("progresImpor").classList.add("hidden");
-    document.getElementById("konfirmasiImport").checked = false;
-    tombol.disabled = true;
-    tampilPesan("Sedang membaca dan mencocokkan data Excel...");
-
-    try {
-      const buffer = await file.arrayBuffer();
-      const workbook = XLSX.read(buffer, { type: "array", cellDates: false });
-      const sheetAkun = workbook.Sheets["AKUN"];
-      const sheetJurnal = workbook.Sheets["JURNAL"];
-      if (!sheetAkun || !sheetJurnal) {
-        throw new Error("Sheet AKUN atau JURNAL tidak ditemukan.");
-      }
-
-      const akunRows = XLSX.utils.sheet_to_json(sheetAkun, {
-        header: 1, raw: true, defval: null
-      });
-      const jurnalRows = XLSX.utils.sheet_to_json(sheetJurnal, {
-        header: 1, raw: true, defval: null
-      });
-
-      // AKUN: judul kolom pada baris 4, data mulai baris 5.
-      const daftarAkun = akunRows.slice(4);
-      // JURNAL: judul kolom pada baris 3, data mulai baris 4.
-      const daftarJurnal = jurnalRows.slice(3);
-
-      const accounts = [];
-      const accountMap = new Map();
-      const rekeningDuplikat = new Set();
-      let akunBarisDilewati = 0;
-      let rekeningAktif = 0;
-      let rekeningTutup = 0;
-      let totalSaldoAwal = 0;
-
-      for (const row of daftarAkun) {
-        if (barisKosong(row)) continue;
-        const nomor = teks(row[0]).replace(/\s/g, "");
-        const namaAsli = teks(row[1]);
-
-        // AKUN juga berisi akun pembukuan. Hanya 11 digit yang merupakan rekening nasabah.
-        if (!/^\d{11}$/.test(nomor)) {
-          akunBarisDilewati++;
-          continue;
-        }
-        if (!namaAsli) {
-          akunBarisDilewati++;
-          continue;
-        }
-        if (accountMap.has(nomor)) {
-          rekeningDuplikat.add(nomor);
-          continue;
-        }
-
-        const isBlocked = /\(\s*BLOCKED\s*\)/i.test(namaAsli);
-        const namaBersih = namaAsli.replace(/\s*\(\s*BLOCKED\s*\)\s*/gi, " ").trim();
-        const openingBalance = angka(row[2]);
-        const currentBalance = angkaOpsional(row[3]);
-
-        if (openingBalance < 0 || (currentBalance !== null && currentBalance < 0)) {
-          throw new Error("Saldo negatif ditemukan pada rekening " + nomor + ". Periksa Excel terlebih dahulu.");
-        }
-
-        const account = {
-          account_number: nomor,
-          customer_name: namaBersih || namaAsli,
-          opening_balance: openingBalance,
-          status: isBlocked ? "BLOCKED" : "AKTIF",
-          expected_balance: currentBalance,
-          total_debet: 0,
-          total_kredit: 0
-        };
-        accounts.push(account);
-        accountMap.set(nomor, account);
-        totalSaldoAwal += openingBalance;
-        if (isBlocked) rekeningTutup++;
-        else rekeningAktif++;
-      }
-
-      const transactions = [];
-      const nomorJurnalTerpakai = new Set();
-      const jurnalDuplikat = new Set();
-      let transaksiBarisNasabah = 0;
-      let setoranCount = 0;
-      let penarikanCount = 0;
-      let totalSetoran = 0;
-      let totalPenarikan = 0;
-      let barisTanpaNominal = 0;
-      let barisPembukuan = 0;
-      let barisLain = 0;
-      let barisKosongJurnal = 0;
-      let tanggalTutupTahun2000 = 0;
-      let rekeningTidakDitemukan = 0;
-      let jurnalTidakValid = 0;
-
-      for (const row of daftarJurnal) {
-        if (barisKosong(row)) {
-          barisKosongJurnal++;
-          continue;
-        }
-
-        const nomorRekening = teks(row[3]).replace(/\s/g, "");
-
-        if (!/^\d{11}$/.test(nomorRekening)) {
-          if (/^\d{5,10}$/.test(nomorRekening)) barisPembukuan++;
-          else barisLain++;
-          continue;
-        }
-
-        transaksiBarisNasabah++;
-        const account = accountMap.get(nomorRekening);
-        if (!account) {
-          rekeningTidakDitemukan++;
-          continue;
-        }
-
-        const debet = angka(row[5]);
-        const kredit = angka(row[6]);
-        if (debet < 0 || kredit < 0 || (debet > 0 && kredit > 0)) {
-          jurnalTidakValid++;
-          continue;
-        }
-
-        // Baris nominal nol tidak dibuat menjadi transaksi.
-        if (debet === 0 && kredit === 0) {
-          barisTanpaNominal++;
-          continue;
-        }
-
-        const sourceJournalNo = Number(row[0]);
-        const transactionDate = tanggalISO(row[1]);
-        if (!Number.isInteger(sourceJournalNo) || sourceJournalNo < 1 || !transactionDate) {
-          jurnalTidakValid++;
-          continue;
-        }
-
-        if (nomorJurnalTerpakai.has(sourceJournalNo)) {
-          jurnalDuplikat.add(sourceJournalNo);
-          continue;
-        }
-        nomorJurnalTerpakai.add(sourceJournalNo);
-
-        const description = teks(row[2]);
-        const isSetoran = debet > 0;
-        const amount = isSetoran ? debet : kredit;
-        const transactionType = isSetoran ? "SETORAN" : "PENARIKAN";
-
-        transactions.push({
-          source_journal_no: sourceJournalNo,
-          account_number: nomorRekening,
-          transaction_date: transactionDate,
-          description,
-          transaction_type: transactionType,
-          amount
-        });
-
-        if (isSetoran) {
-          setoranCount++;
-          totalSetoran += amount;
-          account.total_debet += amount;
-        } else {
-          penarikanCount++;
-          totalPenarikan += amount;
-          account.total_kredit += amount;
-        }
-
-        if (/TUTUP REKENING/i.test(description) && tanggalTahun(transactionDate) === 2000) {
-          tanggalTutupTahun2000++;
-        }
-      }
-
-      // Cocokkan saldo awal + debet - kredit dengan saldo berjalan pada sheet AKUN.
-      const saldoSelisih = [];
-      for (const a of accounts) {
-        if (a.expected_balance === null) continue;
-        const hasilHitung = a.opening_balance + a.total_debet - a.total_kredit;
-        if (Math.abs(hasilHitung - a.expected_balance) > 0.01) {
-          saldoSelisih.push({
-            account_number: a.account_number,
-            customer_name: a.customer_name,
-            hasil: hasilHitung,
-            excel: a.expected_balance,
-            selisih: hasilHitung - a.expected_balance
-          });
-        }
-      }
-
-      const valid = accounts.length > 0 && transactions.length > 0 &&
-        rekeningDuplikat.size === 0 && jurnalDuplikat.size === 0 &&
-        rekeningTidakDitemukan === 0 && jurnalTidakValid === 0 &&
-        saldoSelisih.length === 0;
-
-      dataSiapImpor = valid ? { accounts, transactions } : null;
-
-      const ringkasan =
-        "Nama file: " + file.name + "\n\n" +
-        "JUMLAH REKENING NASABAH\n" +
-        "Total rekening: " + accounts.length + "\n" +
-        "Rekening aktif: " + rekeningAktif + "\n" +
-        "Rekening tutup (BLOCKED): " + rekeningTutup + "\n" +
-        "Total saldo awal: " + formatRupiah(totalSaldoAwal) + "\n\n" +
-        "PEMERIKSAAN TRANSAKSI\n" +
-        "Baris jurnal nasabah: " + transaksiBarisNasabah + "\n" +
-        "Transaksi siap diimpor: " + transactions.length + "\n" +
-        "Setoran: " + setoranCount + " (" + formatRupiah(totalSetoran) + ")\n" +
-        "Penarikan: " + penarikanCount + " (" + formatRupiah(totalPenarikan) + ")\n" +
-        "Baris tanpa nominal dilewati: " + barisTanpaNominal + "\n" +
-        "Akun pembukuan dilewati: " + barisPembukuan + "\n" +
-        "Baris lainnya dilewati: " + barisLain + "\n" +
-        "Baris kosong dilewati: " + barisKosongJurnal + "\n\n" +
-        "PEMERIKSAAN KECOCOKAN\n" +
-        "Rekening duplikat: " + rekeningDuplikat.size + "\n" +
-        "Nomor jurnal duplikat: " + jurnalDuplikat.size + "\n" +
-        "Jurnal tanpa rekening pada sheet AKUN: " + rekeningTidakDitemukan + "\n" +
-        "Jurnal tidak valid: " + jurnalTidakValid + "\n" +
-        "Saldo rekening berbeda dari Excel: " + saldoSelisih.length;
-
-      document.getElementById("ringkasan").textContent = ringkasan;
-
-      const peringatan = [];
-      if (barisTanpaNominal > 0) {
-        peringatan.push(barisTanpaNominal + " baris jurnal nasabah tidak memiliki nominal dan tidak akan diimpor sebagai transaksi.");
-      }
-      if (tanggalTutupTahun2000 > 0) {
-        peringatan.push(tanggalTutupTahun2000 + " transaksi TUTUP REKENING bertanggal tahun 2000 ditemukan. Tanggal asli Excel akan dipertahankan, tidak diubah.");
-      }
-      if (akunBarisDilewati > 0) {
-        peringatan.push(akunBarisDilewati + " baris pada sheet AKUN bukan rekening nasabah 11 digit dan dilewati.");
-      }
-      if (rekeningDuplikat.size > 0) peringatan.push("Impor diblokir: terdapat nomor rekening duplikat.");
-      if (jurnalDuplikat.size > 0) peringatan.push("Impor diblokir: terdapat nomor jurnal duplikat.");
-      if (rekeningTidakDitemukan > 0) peringatan.push("Impor diblokir: ada transaksi yang nomor rekeningnya tidak ditemukan pada sheet AKUN.");
-      if (jurnalTidakValid > 0) peringatan.push("Impor diblokir: ada jurnal dengan nominal, tanggal, atau nomor jurnal yang tidak valid.");
-      if (saldoSelisih.length > 0) {
-        peringatan.push("Impor diblokir: saldo tidak cocok. Contoh: " + saldoSelisih.slice(0, 5).map(x =>
-          x.account_number + " (hasil " + formatRupiah(x.hasil) + ", Excel " + formatRupiah(x.excel) + ")"
-        ).join("; "));
-      }
-      if (peringatan.length === 0) {
-        peringatan.push("Pemeriksaan selesai. Tidak ditemukan duplikasi atau selisih saldo. Data siap diimpor setelah konfirmasi admin.");
-      }
-      document.getElementById("peringatan").textContent = peringatan.join("\n\n");
-      document.getElementById("hasil").classList.remove("hidden");
-
-      if (valid) {
-        document.getElementById("bagianImpor").classList.remove("hidden");
-        tampilPesan("Pemeriksaan berhasil. Data siap diimpor, tetapi belum disimpan ke database.", "green");
-      } else {
-        document.getElementById("bagianImpor").classList.add("hidden");
-        tampilPesan("Pratinjau selesai, tetapi data belum boleh diimpor karena masih ada pemeriksaan yang perlu dibereskan.", "red");
-      }
-    } catch (error) {
-      dataSiapImpor = null;
-      tampilPesan("Gagal membaca Excel: " + error.message, "red");
-    } finally {
-      tombol.disabled = false;
-    }
-  }
-
-  async function panggilFungsiImpor(accounts, transactions) {
-    const { data, error } = await client.functions.invoke("import-nasabah-massal", {
-      body: { accounts, transactions }
-    });
-    if (error) throw new Error(error.message || "Pemanggilan fungsi impor gagal.");
-    if (!data || data.success !== true) {
-      throw new Error(data?.message || "Fungsi impor tidak mengembalikan hasil berhasil.");
-    }
-    return data;
-  }
-
-  async function imporKeDatabase() {
-    if (!dataSiapImpor) {
-      tampilPesan("Periksa file Excel terlebih dahulu.", "red");
-      return;
-    }
-    if (!document.getElementById("konfirmasiImport").checked) {
-      tampilPesan("Centang persetujuan impor terlebih dahulu.", "red");
-      return;
+    if(!productSummary[name]){
+     productSummary[name]={
+      name:name,
+      quantity:0,
+      revenue:0
+     };
     }
 
-    const accountCount = dataSiapImpor.accounts.length;
-    const transactionCount = dataSiapImpor.transactions.length;
-    const setuju = window.confirm(
-      "Konfirmasi impor data Tabungan Umroh Dalwa:\n\n" +
-      accountCount + " rekening dan " + transactionCount + " transaksi.\n\n" +
-      "PIN awal rekening baru: 101030.\n" +
-      "Akun dan transaksi yang sudah ada tidak akan dibuat ganda.\n\n" +
-      "Lanjutkan impor?"
+    productSummary[name].quantity+=Number(item.quantity)||0;
+
+    productSummary[name].revenue+=Number(item.subtotal)||(
+     (Number(item.price)||0)*(Number(item.quantity)||0)
     );
-    if (!setuju) return;
-
-    const tombol = document.getElementById("tombolImpor");
-    const cek = document.getElementById("konfirmasiImport");
-    const progres = document.getElementById("progresImpor");
-    tombol.disabled = true;
-    cek.disabled = true;
-    progres.classList.remove("hidden");
-
-    let rekeningBaru = 0;
-    let transaksiBaru = 0;
-    let transaksiSudahAda = 0;
-    const ACCOUNT_BATCH = 50;
-    const TRANSACTION_BATCH = 100;
-
-    try {
-      await verifikasiAdmin();
-
-      // Akun dibuat bertahap agar satu permintaan tidak terlalu besar.
-      const accounts = dataSiapImpor.accounts;
-      const accountBatches = Math.ceil(accounts.length / ACCOUNT_BATCH);
-      for (let i = 0; i < accounts.length; i += ACCOUNT_BATCH) {
-        const batch = accounts.slice(i, i + ACCOUNT_BATCH);
-        progres.textContent = "Membuat rekening " + Math.min(i + batch.length, accounts.length) +
-          " dari " + accounts.length + " (kelompok " + (Math.floor(i / ACCOUNT_BATCH) + 1) +
-          "/" + accountBatches + ")...";
-        const hasil = await panggilFungsiImpor(batch, []);
-        rekeningBaru += Number(hasil.rekening_baru || 0);
-      }
-
-      // Transaksi dikirim setelah seluruh rekening sudah tersedia.
-      const transactions = dataSiapImpor.transactions;
-      const transactionBatches = Math.ceil(transactions.length / TRANSACTION_BATCH);
-      for (let i = 0; i < transactions.length; i += TRANSACTION_BATCH) {
-        const batch = transactions.slice(i, i + TRANSACTION_BATCH);
-        progres.textContent = "Menyimpan transaksi " + Math.min(i + batch.length, transactions.length) +
-          " dari " + transactions.length + " (kelompok " + (Math.floor(i / TRANSACTION_BATCH) + 1) +
-          "/" + transactionBatches + ")...";
-        const hasil = await panggilFungsiImpor(dataSiapImpor.accounts, batch);
-        transaksiBaru += Number(hasil.transaksi_baru || 0);
-        transaksiSudahAda += Number(hasil.transaksi_sudah_ada || 0);
-      }
-
-      imporSelesai = true;
-      progres.textContent =
-        "IMPOR SELESAI\n\n" +
-        "Rekening baru dibuat: " + rekeningBaru + "\n" +
-        "Transaksi baru disimpan: " + transaksiBaru + "\n" +
-        "Transaksi yang sudah ada dan dilewati: " + transaksiSudahAda + "\n\n" +
-        "Akun uji coba test001 dan transaksi percobaannya tidak termasuk dalam file impor ini.";
-      tampilPesan("Impor selesai diproses. Silakan periksa hasilnya sebelum keluar dari halaman Admin.", "green");
-      tombol.textContent = "Impor Selesai";
-    } catch (error) {
-      progres.textContent =
-        "PROSES IMPOR TERHENTI\n\n" + error.message + "\n\n" +
-        "Sebagian kelompok mungkin sudah tersimpan. Jangan hapus data secara manual. " +
-        "Setelah masalah diperbaiki, file yang sama dapat diperiksa dan dikirim ulang; " +
-        "rekening serta nomor jurnal yang sudah ada akan dilewati oleh fungsi impor.";
-      tampilPesan("Impor belum selesai: " + error.message, "red");
-      tombol.textContent = "Coba Impor Ulang";
-      cek.disabled = false;
-      tombol.disabled = !cek.checked;
-      return;
-    }
-
-    cek.disabled = true;
-    tombol.disabled = true;
+   });
   }
+ });
 
-  // Pulihkan tampilan admin bila sesi masih aktif setelah halaman dimuat ulang.
-  (async function pulihkanSesi() {
-    try {
-      const { data } = await client.auth.getSession();
-      if (data?.session) {
-        await verifikasiAdmin();
-        tampilPanelAdmin();
-        tampilPesan("Sesi admin aktif.", "green");
-      }
-    } catch (_) {
-      await client.auth.signOut();
-    }
-  })();
+ /* UPDATE KARTU RINGKASAN */
+ document.getElementById("revenue").textContent=rupiah(revenue);
+ document.getElementById("totalOrders").textContent=list.length;
+ document.getElementById("completedOrders").textContent=countStatus.SELESAI;
+ document.getElementById("processingOrders").textContent=countStatus.DIPROSES;
+ document.getElementById("newOrders").textContent=countStatus.BARU;
+ document.getElementById("cancelledOrders").textContent=countStatus.DIBATALKAN;
+
+ /* UPDATE GRAFIK */
+ renderDailyChart(list);
+ renderMonthlyChart(list);
+
+ /* PRODUK PALING LARIS */
+ const popularProducts=Object.values(productSummary).sort((a,b)=>{
+  return b.quantity-a.quantity || b.revenue-a.revenue;
+ });
+
+ if(!popularProducts.length){
+  productBody.innerHTML='<tr><td colspan="4" class="empty">Belum ada produk terjual dari pesanan selesai pada periode ini.</td></tr>';
+ }else{
+  productBody.innerHTML=popularProducts.map((product,index)=>`
+   <tr>
+    <td class="rank">${index+1}</td>
+    <td><strong>${escapeHTML(product.name)}</strong></td>
+    <td>${product.quantity}</td>
+    <td class="total-line">${rupiah(product.revenue)}</td>
+   </tr>
+  `).join("");
+ }
+
+ /* RINCIAN PESANAN */
+ if(!list.length){
+  tbody.innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan pada periode ini.</td></tr>';
+  message.textContent="Laporan berhasil dimuat. Tidak ada pesanan pada periode tersebut.";
+  return;
+ }
+
+ tbody.innerHTML=list.map((order,index)=>{
+  const status=String(order.status||"").toUpperCase();
+  const orderItems=grouped[order.id]||[];
+
+  const itemHTML=orderItems.length
+   ? orderItems.map(item=>
+      `${escapeHTML(item.product_name)} × ${Number(item.quantity)||0} (${rupiah(item.subtotal)})`
+     ).join("<br>")
+   : "Tidak ada rincian menu";
+
+  return `
+   <tr>
+    <td>${index+1}</td>
+    <td><strong>${shortNumber(order.id)}</strong></td>
+    <td>${formatDate(order.created_at)}</td>
+    <td>
+     <strong>${escapeHTML(order.customer_name)}</strong><br>
+     ${escapeHTML(order.customer_phone)}
+    </td>
+    <td class="items">${itemHTML}</td>
+    <td><span class="status ${escapeHTML(status)}">${escapeHTML(status||"-")}</span></td>
+    <td class="total-line">${rupiah(order.total)}</td>
+   </tr>
+  `;
+ }).join("");
+
+ message.textContent=
+  `Laporan berhasil dimuat: ${list.length} pesanan. Omzet dan grafik hanya menghitung pesanan SELESAI.`;
+}
+
+/* LOGOUT */
+async function logout(){
+ await db.auth.signOut();
+ window.location.href="admin.html";
+}
+
+checkAdmin();
 </script>
+
 </body>
 </html>

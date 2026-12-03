@@ -730,7 +730,8 @@ async function sendOrder() {
   }
 
   let pesan = `*PESANAN BAHBUZ FOOD & DRINK*\n\n`;
-  pesan += `Nomor Pesanan: ${hasil.order_id}\n`;
+ const nomorPesanan = "BHZ-" + String(hasil.order_id).replace(/-/g,"").slice(0,8).toUpperCase();
+pesan += `Nomor Pesanan: ${nomorPesanan}\n`;
   pesan += `Nama: ${nama}\n`;
   pesan += `No. HP: ${hp}\n`;
   pesan += `Metode: ${metode}\n`;

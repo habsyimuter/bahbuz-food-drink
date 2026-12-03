@@ -542,12 +542,19 @@ function renderOrders(){
    select.appendChild(option);
   });
 
-  const save = document.createElement("button");
-  save.className = "save";
-  save.textContent = "SIMPAN STATUS";
-  save.onclick = () => updateStatus(order.id,select.value,save);
 
-  const print = document.createElement("button");
+const save = document.createElement("button");
+save.className = "save";
+save.textContent = "SIMPAN STATUS";
+
+if(order.status === "DIBATALKAN"){
+ select.disabled = true;
+ save.disabled = true;
+ save.textContent = "PESANAN DIBATALKAN";
+}
+
+save.onclick = () => updateStatus(order.id,select.value,save);
+
   print.className = "print-button";
   print.textContent = "CETAK STRUK";
   print.onclick = () => printReceipt(order.id);
@@ -779,43 +786,106 @@ function printReceipt(id){
  };
 }
 
+
 async function updateStatus(id,status,button){
- button.disabled = true;
- button.textContent = "MENYIMPAN...";
+ const order = allOrders.find(o => o.id === id);
 
- const {error} = await db
-  .from("orders")
-  .update({status:status})
-  .eq("id",id);
-
- if(error){
-  alert("Gagal mengubah status: " + error.message);
-  button.disabled = false;
-  button.textContent = "SIMPAN STATUS";
+ if(!order){
+  alert("Data pesanan tidak ditemukan.");
   return;
  }
 
- const order = allOrders.find(o => o.id === id);
- if(order) order.status = status;
+ const previousStatus = order.status || "BARU";
 
- updateStats();
- renderOrders();
+ // Pesanan yang sudah dibatalkan tidak boleh diubah lagi.
+ if(previousStatus === "DIBATALKAN"){
+  alert("Pesanan ini sudah dibatalkan dan tidak dapat diubah lagi.");
+  renderOrders();
+  return;
+ }
 
- alert("Status pesanan berhasil diperbarui.");
-}
+ // Tidak perlu menyimpan jika status tidak berubah.
+ if(previousStatus === status){
+  alert("Status pesanan tidak berubah.");
+  return;
+ }
 
-async function logout(){
- await db.auth.signOut();
- window.location.href = "admin.html";
-}
+ // Pastikan rincian produk tersedia sebelum membatalkan.
+ if(status === "DIBATALKAN"){
+  if(!order.items || order.items.length === 0){
+   alert("Pembatalan ditolak karena rincian produk pesanan tidak tersedia.");
+   renderOrders();
+   return;
+  }
 
-async function start(){
- const allowed = await checkAdmin();
+  const yakin = confirm(
+   "Yakin ingin membatalkan pesanan " + shortNumber(id) + "?\n\n" +
+   "Stok seluruh produk dalam pesanan ini akan dikembalikan otomatis.\n" +
+   "Pengembalian stok hanya dilakukan satu kali."
+  );
 
- if(allowed){
+  if(!yakin){
+   renderOrders();
+   return;
+  }
+ }
+
+ button.disabled = true;
+ button.textContent = "MENYIMPAN...";
+
+ try{
+  if(status === "DIBATALKAN"){
+
+   // Batalkan pesanan sekaligus kembalikan stok melalui Supabase RPC.
+   const {data,error} = await db.rpc(
+    "cancel_bahbuz_order",
+    {
+     p_order_id: id
+    }
+   );
+
+   if(error){
+    throw error;
+   }
+
+   const result = typeof data === "string"
+    ? JSON.parse(data)
+    : data;
+
+   await loadOrders();
+
+   alert(
+    result?.message ||
+    "Pesanan dibatalkan dan stok berhasil dikembalikan."
+   );
+
+  }else{
+
+   // Perubahan status biasa, selain pembatalan.
+   const {error} = await db
+    .from("orders")
+    .update({status:status})
+    .eq("id",id);
+
+   if(error){
+    throw error;
+   }
+
+   await loadOrders();
+
+   alert("Status pesanan berhasil diperbarui.");
+  }
+
+ }catch(error){
+  alert("Gagal memperbarui pesanan: " + error.message);
+
+  button.disabled = false;
+  button.textContent = "SIMPAN STATUS";
+
   await loadOrders();
  }
 }
+
 
 start();
 </script>

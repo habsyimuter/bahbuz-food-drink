@@ -30,7 +30,7 @@ input{padding:11px;border:1px solid #ccc;border-radius:8px;font-size:14px}
 .stat.revenue small,.stat.revenue h2{color:white}
 .table-box{margin-bottom:20px;overflow:hidden}
 .table-wrap{overflow-x:auto}
-table{width:100%;border-collapse:collapse;min-width:720px}
+table{width:100%;border-collapse:collapse;min-width:650px}
 th,td{padding:12px 10px;text-align:left;border-bottom:1px solid #eee;font-size:13px;vertical-align:top}
 th{background:#edf5ec;color:#176b3a}
 .status{display:inline-block;padding:5px 8px;border-radius:20px;background:#eee;font-size:11px;font-weight:bold}
@@ -42,6 +42,7 @@ th{background:#edf5ec;color:#176b3a}
 #message{margin:14px 0;color:#176b3a;font-size:14px}
 .total-line{font-weight:bold;color:#176b3a}
 .empty{text-align:center;padding:25px;color:#777}
+.rank{font-weight:bold;color:#176b3a}
 @media print{
  header .back,.filters button{display:none!important}
  body{background:white}
@@ -104,6 +105,28 @@ th{background:#edf5ec;color:#176b3a}
   <div class="stat">
    <small>Pesanan Dibatalkan</small>
    <h2 id="cancelledOrders">0</h2>
+  </div>
+ </section>
+
+ <section class="table-box">
+  <h3>🏆 Produk Paling Laris</h3>
+  <p style="font-size:13px;color:#777">
+   Diurutkan berdasarkan jumlah terjual. Hanya pesanan SELESAI yang dihitung.
+  </p>
+  <div class="table-wrap">
+   <table>
+    <thead>
+     <tr>
+      <th>Peringkat</th>
+      <th>Nama Produk</th>
+      <th>Jumlah Terjual</th>
+      <th>Total Omzet</th>
+     </tr>
+    </thead>
+    <tbody id="productRows">
+     <tr><td colspan="4" class="empty">Belum ada data.</td></tr>
+    </tbody>
+   </table>
   </div>
  </section>
 
@@ -210,6 +233,7 @@ async function loadReport(){
  const end=document.getElementById("endDate").value;
  const message=document.getElementById("message");
  const tbody=document.getElementById("reportRows");
+ const productBody=document.getElementById("productRows");
 
  if(!start || !end){
   message.textContent="Silakan pilih tanggal awal dan akhir.";
@@ -223,6 +247,7 @@ async function loadReport(){
 
  message.textContent="Sedang mengambil data laporan...";
  tbody.innerHTML='<tr><td colspan="7" class="empty">Memuat data...</td></tr>';
+ productBody.innerHTML='<tr><td colspan="4" class="empty">Memuat data...</td></tr>';
 
  const startTime=new Date(start+"T00:00:00");
  const endTime=new Date(end+"T00:00:00");
@@ -238,6 +263,7 @@ async function loadReport(){
  if(error){
   message.textContent="Gagal mengambil pesanan: "+error.message;
   tbody.innerHTML='<tr><td colspan="7" class="empty">Data gagal dimuat.</td></tr>';
+  productBody.innerHTML='<tr><td colspan="4" class="empty">Data gagal dimuat.</td></tr>';
   return;
  }
 
@@ -272,14 +298,35 @@ async function loadReport(){
  };
 
  let revenue=0;
+ const productSummary={};
 
  list.forEach(order=>{
   const status=String(order.status||"").toUpperCase();
+
   if(Object.prototype.hasOwnProperty.call(countStatus,status)){
    countStatus[status]++;
   }
+
   if(status==="SELESAI"){
    revenue+=Number(order.total)||0;
+
+   const orderItems=grouped[order.id]||[];
+
+   orderItems.forEach(item=>{
+    const name=String(item.product_name||"Produk tanpa nama");
+    if(!productSummary[name]){
+     productSummary[name]={
+      name:name,
+      quantity:0,
+      revenue:0
+     };
+    }
+
+    productSummary[name].quantity+=Number(item.quantity)||0;
+    productSummary[name].revenue+=Number(item.subtotal)||(
+     (Number(item.price)||0)*(Number(item.quantity)||0)
+    );
+   });
   }
  });
 
@@ -289,6 +336,23 @@ async function loadReport(){
  document.getElementById("processingOrders").textContent=countStatus.DIPROSES;
  document.getElementById("newOrders").textContent=countStatus.BARU;
  document.getElementById("cancelledOrders").textContent=countStatus.DIBATALKAN;
+
+ const popularProducts=Object.values(productSummary).sort((a,b)=>{
+  return b.quantity-a.quantity || b.revenue-a.revenue;
+ });
+
+ if(!popularProducts.length){
+  productBody.innerHTML='<tr><td colspan="4" class="empty">Belum ada produk terjual dari pesanan selesai pada periode ini.</td></tr>';
+ }else{
+  productBody.innerHTML=popularProducts.map((product,index)=>`
+   <tr>
+    <td class="rank">${index+1}</td>
+    <td><strong>${escapeHTML(product.name)}</strong></td>
+    <td>${product.quantity}</td>
+    <td class="total-line">${rupiah(product.revenue)}</td>
+   </tr>
+  `).join("");
+ }
 
  if(!list.length){
   tbody.innerHTML='<tr><td colspan="7" class="empty">Tidak ada pesanan pada periode ini.</td></tr>';
@@ -322,7 +386,7 @@ async function loadReport(){
   `;
  }).join("");
 
- message.textContent=`Laporan berhasil dimuat: ${list.length} pesanan. Omzet hanya menghitung pesanan SELESAI.`;
+ message.textContent=`Laporan berhasil dimuat: ${list.length} pesanan. Omzet dan produk terlaris hanya menghitung pesanan SELESAI.`;
 }
 
 async function logout(){

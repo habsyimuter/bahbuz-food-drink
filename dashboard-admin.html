@@ -4,31 +4,194 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#176b3a">
 <title>Dashboard Admin - BAHBUZ FOOD & DRINK</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#f4f7f1;color:#203b2b}
-header{background:#176b3a;color:white;padding:20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-header h2{margin:0}
+
+body{
+ margin:0;
+ font-family:Arial,sans-serif;
+ background:#f4f7f1;
+ color:#203b2b;
+}
+
+header{
+ background:#176b3a;
+ color:white;
+ padding:20px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ gap:12px;
+ flex-wrap:wrap;
+}
+
+header h2{margin:0;font-size:23px}
 header p{margin:6px 0 0;color:#e8f5bd;font-size:13px}
-button{border:0;border-radius:9px;padding:12px 16px;background:#e8bd36;color:#203b2b;font-weight:bold;cursor:pointer}
+
+button{
+ border:0;
+ border-radius:9px;
+ padding:12px 16px;
+ font-weight:bold;
+ cursor:pointer;
+}
+
 button:hover{opacity:.9}
-main{max-width:1100px;margin:25px auto;padding:0 18px}
-.welcome{background:white;padding:22px;border-radius:16px;margin-bottom:20px;box-shadow:0 3px 15px #0000000c}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
-.stat{background:white;padding:22px;border-radius:15px;box-shadow:0 3px 15px #0000000c}
-.stat small{color:#777}
-.stat h2{font-size:28px;margin:12px 0 0;color:#176b3a}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:15px;margin-top:22px}
-.menu-item{background:white;padding:22px;border-radius:15px;box-shadow:0 3px 15px #0000000c}
-.menu-item h3{margin:0 0 9px;color:#176b3a}
-.menu-item p{font-size:13px;color:#777;line-height:1.5;min-height:40px}
-.menu-item button{background:#176b3a;color:white;width:100%;margin-top:8px}
-.menu-item.report button{background:#d5a928;color:#203b2b}
-#status{margin-top:15px;color:#176b3a;font-size:14px}
+
+.logout{
+ background:#e8bd36;
+ color:#203b2b;
+}
+
+main{
+ max-width:1150px;
+ margin:25px auto;
+ padding:0 18px;
+}
+
+.welcome{
+ background:white;
+ padding:22px;
+ border-radius:16px;
+ margin-bottom:18px;
+ box-shadow:0 3px 15px #0000000c;
+}
+
+.welcome h2{margin:0 0 8px}
+.welcome p{color:#777;margin:0}
+
+#status{
+ margin-top:13px;
+ color:#176b3a;
+ font-size:13px;
+}
+
+.section-title{
+ margin:25px 0 12px;
+ font-size:18px;
+}
+
+.stats{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:13px;
+}
+
+.stat{
+ background:white;
+ padding:18px;
+ border-radius:14px;
+ box-shadow:0 3px 15px #0000000c;
+ min-width:0;
+}
+
+.stat small{
+ color:#777;
+ font-size:12px;
+}
+
+.stat h2{
+ font-size:25px;
+ margin:10px 0 0;
+ color:#176b3a;
+ overflow-wrap:anywhere;
+}
+
+.stat.revenue{
+ background:#176b3a;
+ color:white;
+}
+
+.stat.revenue small,
+.stat.revenue h2{
+ color:white;
+}
+
+.stat.today{
+ background:#fff8df;
+}
+
+.stat.today h2{color:#a77900}
+
+.menu{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:15px;
+ margin-top:15px;
+}
+
+.menu-item{
+ background:white;
+ padding:20px;
+ border-radius:15px;
+ box-shadow:0 3px 15px #0000000c;
+ min-width:0;
+}
+
+.menu-item h3{
+ margin:0 0 9px;
+ color:#176b3a;
+ font-size:17px;
+}
+
+.menu-item p{
+ font-size:13px;
+ color:#777;
+ line-height:1.5;
+ min-height:40px;
+}
+
+.menu-item button{
+ background:#176b3a;
+ color:white;
+ width:100%;
+ margin-top:8px;
+}
+
+.menu-item.report button{
+ background:#d5a928;
+ color:#203b2b;
+}
+
+.refresh{
+ background:#e8bd36;
+ color:#203b2b;
+ margin-top:15px;
+}
+
+.footer{
+ text-align:center;
+ color:#888;
+ font-size:12px;
+ padding:25px 10px;
+}
+
+@media(max-width:800px){
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .menu{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+@media(max-width:480px){
+ header{padding:16px}
+ header h2{font-size:19px}
+ main{margin:15px auto;padding:0 12px}
+ .welcome{padding:17px}
+ .stat{padding:13px}
+ .stat h2{font-size:21px}
+ .stat small{font-size:11px}
+ .menu{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .menu-item{padding:13px}
+ .menu-item h3{font-size:14px}
+ .menu-item p{font-size:11px;min-height:65px}
+ .menu-item button{font-size:11px;padding:10px 5px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
@@ -36,30 +199,65 @@ main{max-width:1100px;margin:25px auto;padding:0 18px}
   <h2>BAHBUZ FOOD & DRINK</h2>
   <p>ADMIN DASHBOARD</p>
  </div>
- <button onclick="logout()">KELUAR</button>
+ <button class="logout" onclick="logout()">KELUAR</button>
 </header>
 
 <main>
+
  <section class="welcome">
   <h2>Selamat Datang, Admin! 👋</h2>
   <p>Kelola toko BAHBUZ FOOD & DRINK dari satu tempat.</p>
   <div id="status">Memeriksa akun admin...</div>
+  <button class="refresh" onclick="loadDashboard()">↻ MUAT ULANG DATA</button>
  </section>
 
+ <h3 class="section-title">📊 Ringkasan Toko</h3>
+
  <section class="stats">
+
   <div class="stat">
    <small>Total Produk</small>
    <h2 id="totalProducts">0</h2>
   </div>
+
   <div class="stat">
    <small>Total Kategori</small>
    <h2 id="totalCategories">0</h2>
   </div>
+
   <div class="stat">
-   <small>Pesanan Masuk</small>
+   <small>Total Pesanan</small>
    <h2 id="totalOrders">0</h2>
   </div>
+
+  <div class="stat today">
+   <small>Pesanan Hari Ini</small>
+   <h2 id="todayOrders">0</h2>
+  </div>
+
+  <div class="stat revenue">
+   <small>💰 OMZET HARI INI</small>
+   <h2 id="todayRevenue">Rp0</h2>
+  </div>
+
+  <div class="stat">
+   <small>🛍️ Pesanan Diproses</small>
+   <h2 id="processingOrders">0</h2>
+  </div>
+
+  <div class="stat">
+   <small>✅ Pesanan Selesai</small>
+   <h2 id="completedOrders">0</h2>
+  </div>
+
+  <div class="stat">
+   <small>❌ Pesanan Dibatalkan</small>
+   <h2 id="cancelledOrders">0</h2>
+  </div>
+
  </section>
+
+ <h3 class="section-title">⚙️ Menu Pengelolaan</h3>
 
  <section class="menu">
 
@@ -89,29 +287,58 @@ main{max-width:1100px;margin:25px auto;padding:0 18px}
 
   <div class="menu-item report">
    <h3>📊 Laporan Penjualan</h3>
-   <p>Lihat omzet, jumlah transaksi, dan laporan penjualan berdasarkan tanggal.</p>
+   <p>Lihat omzet, jumlah transaksi, produk terlaris dan laporan penjualan.</p>
    <button onclick="location.href='laporan-admin.html'">BUKA LAPORAN</button>
   </div>
 
  </section>
+
+ <div class="footer">
+  BAHBUZ FOOD & DRINK<br>
+  Admin Dashboard
+ </div>
+
 </main>
 
 <script>
 const SUPABASE_URL = "https://adswviqsziwgnjyrrgkb.supabase.co";
 const SUPABASE_KEY = "sb_publishable_T7EuKUTo-yJT955prLB_CA_neoGKuuJ";
-const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
+const db = window.supabase.createClient(
+ SUPABASE_URL,
+ SUPABASE_KEY
+);
+
+let isAdmin = false;
+
+function rupiah(value){
+ return new Intl.NumberFormat("id-ID",{
+  style:"currency",
+  currency:"IDR",
+  maximumFractionDigits:0
+ }).format(Number(value)||0);
+}
+
+function localDate(date){
+ const y=date.getFullYear();
+ const m=String(date.getMonth()+1).padStart(2,"0");
+ const d=String(date.getDate()).padStart(2,"0");
+ return `${y}-${m}-${d}`;
+}
+
+/* CEK LOGIN ADMIN */
 async function checkAdmin(){
- const status = document.getElementById("status");
 
- const {data:{user},error} = await db.auth.getUser();
+ const status=document.getElementById("status");
+
+ const {data:{user},error}=await db.auth.getUser();
 
  if(error || !user){
   window.location.href="admin.html";
   return;
  }
 
- const {data:admin,error:adminError} = await db
+ const {data:admin,error:adminError}=await db
   .from("admin_users")
   .select("user_id")
   .eq("user_id",user.id)
@@ -122,26 +349,134 @@ async function checkAdmin(){
   return;
  }
 
+ isAdmin=true;
+
  status.textContent="Login sebagai "+user.email;
 
- const [products,categories,orders] = await Promise.all([
-  db.from("products").select("id",{count:"exact",head:true}),
-  db.from("categories").select("id",{count:"exact",head:true}),
-  db.from("orders").select("id",{count:"exact",head:true})
- ]);
-
- document.getElementById("totalProducts").textContent=
-  products.error ? "-" : (products.count ?? 0);
-
- document.getElementById("totalCategories").textContent=
-  categories.error ? "-" : (categories.count ?? 0);
-
- document.getElementById("totalOrders").textContent=
-  orders.error ? "-" : (orders.count ?? 0);
+ await loadDashboard();
 }
 
+/* MEMUAT DATA DASHBOARD */
+async function loadDashboard(){
+
+ if(!isAdmin)return;
+
+ const status=document.getElementById("status");
+
+ status.textContent="Sedang memperbarui data dashboard...";
+
+ const today=localDate(new Date());
+
+ const tomorrowDate=new Date();
+ tomorrowDate.setDate(tomorrowDate.getDate()+1);
+ const tomorrow=localDate(tomorrowDate);
+
+ const startTime=new Date(today+"T00:00:00");
+ const endTime=new Date(tomorrow+"T00:00:00");
+
+ const [
+  products,
+  categories,
+  orders,
+  todayData,
+  processing,
+  completed,
+  cancelled
+ ]=await Promise.all([
+
+  db.from("products")
+   .select("id",{count:"exact",head:true}),
+
+  db.from("categories")
+   .select("id",{count:"exact",head:true}),
+
+  db.from("orders")
+   .select("id",{count:"exact",head:true}),
+
+  db.from("orders")
+   .select("total,status,created_at")
+   .gte("created_at",startTime.toISOString())
+   .lt("created_at",endTime.toISOString()),
+
+  db.from("orders")
+   .select("id",{count:"exact",head:true})
+   .eq("status","DIPROSES"),
+
+  db.from("orders")
+   .select("id",{count:"exact",head:true})
+   .eq("status","SELESAI"),
+
+  db.from("orders")
+   .select("id",{count:"exact",head:true})
+   .eq("status","DIBATALKAN")
+
+ ]);
+
+ const errors=[
+  products.error,
+  categories.error,
+  orders.error,
+  todayData.error,
+  processing.error,
+  completed.error,
+  cancelled.error
+ ].filter(Boolean);
+
+ if(errors.length){
+  status.textContent="Gagal memperbarui sebagian data: "+errors[0].message;
+  return;
+ }
+
+ /* TOTAL PRODUK DAN KATEGORI */
+ document.getElementById("totalProducts").textContent=
+  products.count??0;
+
+ document.getElementById("totalCategories").textContent=
+  categories.count??0;
+
+ document.getElementById("totalOrders").textContent=
+  orders.count??0;
+
+ /* PESANAN HARI INI */
+ const todayOrders=todayData.data||[];
+
+ document.getElementById("todayOrders").textContent=
+  todayOrders.length;
+
+ /* OMZET HARI INI: HANYA PESANAN SELESAI */
+ let revenue=0;
+
+ todayOrders.forEach(order=>{
+
+  if(String(order.status).toUpperCase()==="SELESAI"){
+   revenue+=Number(order.total)||0;
+  }
+
+ });
+
+ document.getElementById("todayRevenue").textContent=
+  rupiah(revenue);
+
+ /* STATUS PESANAN */
+ document.getElementById("processingOrders").textContent=
+  processing.count??0;
+
+ document.getElementById("completedOrders").textContent=
+  completed.count??0;
+
+ document.getElementById("cancelledOrders").textContent=
+  cancelled.count??0;
+
+ status.textContent=
+  "Data dashboard berhasil diperbarui. Terakhir diperbarui: "+
+  new Date().toLocaleTimeString("id-ID");
+}
+
+/* KELUAR */
 async function logout(){
+
  await db.auth.signOut();
+
  window.location.href="admin.html";
 }
 
